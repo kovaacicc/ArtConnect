@@ -88,7 +88,7 @@ Arhitekturna realizacija koristi nazive komponenata iz [odjeljka 4.2](4-Arhitekt
 | F-005 | UC-03 Upravljanje portfoliom | Modul za portfolije (`portfolio`) | CT-84, CT-86 – CT-88, CT-93 – CT-95, CT-101 |
 | F-006 | UC-04 Pregled javnog portfolija umjetnika | Modul za portfolije (`portfolio`) | CT-74, CT-101, CT-102, CT-107 – CT-114 |
 | F-007 | UC-05 Objava prilike | Web-klijent; Modul za prilike (`opportunities`) | CT-22 – CT-24, CT-26 – CT-36, CT-61 – CT-64 |
-| F-007.1 | UC-05 Objava prilike; UC-16 Upravljanje korisnicima i sadržajem | Modul za prilike (`opportunities`); Modul za administraciju i izvještaje (Django administracijsko sučelje) | CT-05, CT-42; odobravanje organizatora od strane administratora: _na čekanju_ (nema ispitnog slučaja) |
+| F-007.1 | UC-05 Objava prilike; UC-16 Upravljanje korisnicima i sadržajem | Modul za prilike (`opportunities`); Modul za administraciju i izvještaje (`administration`) | CT-05, CT-42, CT-140 – CT-147 |
 | F-008 | UC-05 Objava prilike | Web-klijent (prikaz karte); Modul za prilike (`opportunities`); Google Maps API | CT-46 (spremanje adrese i koordinata); prikaz karte: _na čekanju_ (nema ispitnog slučaja) |
 | F-009 | UC-06 Upravljanje prilikom | Web-klijent; Modul za prilike (`opportunities`) | CT-25, CT-37 – CT-44, CT-50 |
 | F-010 | UC-06 Upravljanje prilikom | Web-klijent; Modul za prilike (`opportunities`) | CT-45 – CT-49, CT-51 – CT-60, CT-65 – CT-69 |
@@ -100,8 +100,8 @@ Arhitekturna realizacija koristi nazive komponenata iz [odjeljka 4.2](4-Arhitekt
 | F-016 | UC-13 Dodavanje događaja u kalendar | Modul za prijave (`opportunities`, model `CalendarEntry`); Google Calendar API | _Na čekanju_ (nije ostvareno) |
 | F-017 | UC-14 Pregled statistike | Web-klijent (`/organizator/statistika`); Modul za administraciju i izvještaje | _Na čekanju_ (nije ostvareno) |
 | F-018 | UC-15 Objava rezultata i označavanje sudionika | Modul za prijave (`opportunities`, oznaka `participated`); Modul za portfolije (prikaz na profilu) | CT-115 (prikaz na profilu); objava rezultata: _na čekanju_ (nije ostvareno) |
-| F-019 | UC-16 Upravljanje korisnicima i sadržajem | Modul za administraciju i izvještaje (Django administracijsko sučelje) | CT-105, CT-106 (portfolio deaktiviranog korisnika nije vidljiv); ostalo: _na čekanju_ (nema ispitnog slučaja) |
-| F-020 | UC-17 Upravljanje kategorijama i postavkama; UC-18 Pregled mjesečnih izvještaja | Modul za administraciju i izvještaje (`administration`, Django administracijsko sučelje); Modul za portfolije (`ArtField`) | CT-11, CT-20, CT-77, CT-103, CT-104 (neaktivna područja); mjesečni izvještaji: _na čekanju_ (nije ostvareno) |
+| F-019 | UC-16 Upravljanje korisnicima i sadržajem | Modul za administraciju i izvještaje (`administration`); Modul za prilike (`opportunities`, skrivanje prilika); Modul za portfolije (`portfolio`, skrivanje djela) | CT-105, CT-106, CT-118 – CT-139, CT-148 – CT-163 |
+| F-020 | UC-17 Upravljanje kategorijama i postavkama; UC-18 Pregled mjesečnih izvještaja | Modul za administraciju i izvještaje (`administration`); Modul za portfolije (`ArtField`); Modul za prilike (`published_at`) | CT-11, CT-20, CT-77, CT-103, CT-104 (neaktivna područja); CT-164 – CT-174 (područja, kriteriji i postavke); CT-116, CT-117, CT-175 – CT-179 (mjesečni izvještaji) |
 
 ---
 

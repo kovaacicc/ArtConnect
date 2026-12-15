@@ -175,3 +175,28 @@ class SocialAdapterTests(TestCase):
     def test_display_name_falls_back_to_email(self):
         user = self.populate({"email": "ana@example.com"})
         self.assertEqual(user.display_name, "ana@example.com")
+
+
+# ---------------------------------------------------------------------------
+# python manage.py createsuperuser
+# ---------------------------------------------------------------------------
+class CreateSuperuserTests(TestCase):
+    def test_superuser_password_is_saved_and_admin_login_works(self):
+        user = User.objects.create_superuser(
+            email="dev@example.com", display_name="Dev", password="Tajna-lozinka-123"
+        )
+        self.assertTrue(user.check_password("Tajna-lozinka-123"))
+        self.assertEqual(user.role, User.Role.ADMIN)
+
+        response = self.client.post(
+            "/admin/login/",
+            {"username": "dev@example.com", "password": "Tajna-lozinka-123", "next": "/admin/"},
+        )
+        self.assertRedirects(response, "/admin/", fetch_redirect_response=False)
+        self.assertEqual(self.client.get("/admin/users/user/").status_code, 200)
+
+    def test_regular_user_password_is_not_saved(self):
+        user = User.objects.create_user(
+            email="ana@example.com", display_name="Ana", password="Tajna-lozinka-123"
+        )
+        self.assertFalse(user.has_usable_password())

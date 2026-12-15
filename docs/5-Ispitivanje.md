@@ -24,7 +24,7 @@ Odaberite normalne slučajeve, granične vrijednosti i neuspjehe koji otkrivaju 
 ## 5.2 Ispitni slučajevi
 
  
-Slučajevi CT-01 do CT-179 su automatizirani; u zagradi uz korake naveden je test u repozitoriju koji ih izvodi (CT-01 do CT-19 nalaze se u `users/tests.py`, CT-20 i CT-21 u `portfolio/tests.py`, CT-22 do CT-69 u `opportunities/tests.py`, CT-70 do CT-115 u `portfolio/tests.py`, CT-116 i CT-117 u `opportunities/tests.py`, CT-118 do CT-179 u `administration/tests.py`). Slučaj ST-01 izvodi se ručno.
+Slučajevi CT-01 do CT-181 su automatizirani; u zagradi uz korake naveden je test u repozitoriju koji ih izvodi (CT-01 do CT-19 nalaze se u `users/tests.py`, CT-20 i CT-21 u `portfolio/tests.py`, CT-22 do CT-69 u `opportunities/tests.py`, CT-70 do CT-115 u `portfolio/tests.py`, CT-116 i CT-117 u `opportunities/tests.py`, CT-118 do CT-179 u `administration/tests.py`, CT-180 i CT-181 u `users/tests.py`). Slučaj ST-01 izvodi se ručno.
  
 | ID ispitnog slučaja | Scenarij ispitivanja | Ulazni podaci | Očekivani rezultat | Stvarni rezultat | Ishod | Koraci ispitivanja |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -207,6 +207,8 @@ Slučajevi CT-01 do CT-179 su automatizirani; u zagradi uz korake naveden je tes
 | CT-177 | Komponenta: izvješće bez odabranog mjeseca (F-020) | GET bez parametara. | 200; `year` i `month` odgovaraju tekućem mjesecu. | Kao očekivano. | Prošlo | Pozvati izvješće bez parametara; usporediti godinu i mjesec s današnjim datumom. (`MonthlyReportTests.test_defaults_to_current_month`) |
 | CT-178 | Komponenta: neispravan mjesec u izvješću (F-020) | GET s `month=13`, zatim s `month=abc`. | Oba odgovora 400. | Kao očekivano. | Prošlo | Pozvati izvješće s neispravnim mjesecima; provjeriti status 400. (`MonthlyReportTests.test_invalid_month_returns_400`) |
 | CT-179 | Komponenta: organizator nema pristup izvješću (F-020) | Prijavljeni organizator; GET izvješća. | Odgovor 403. | Kao očekivano. | Prošlo | Prijaviti organizatora; pozvati izvješće; provjeriti status 403. (`MonthlyReportTests.test_organizer_gets_403`) |
+| CT-180 | Komponenta: superuser dobiva lozinku i pristup Django administracijskom sučelju (AS-01) | `create_superuser` s e-poštom `dev@example.com` i lozinkom; zatim prijava na `/admin/login/`. | Lozinka je spremljena, uloga je administrator; prijava preusmjerava na `/admin/`, a popis korisnika vraća 200. | Kao očekivano. | Prošlo | Stvoriti superusera; provjeriti lozinku i ulogu; prijaviti se na `/admin/login/`; otvoriti popis korisnika. (`CreateSuperuserTests.test_superuser_password_is_saved_and_admin_login_works`) |
+| CT-181 | Komponenta: obični korisnik nema lozinku (NF-09) | `create_user` s lozinkom. | Korisnik nema upotrebljivu lozinku; prijavljuje se samo putem Googlea. | Kao očekivano. | Prošlo | Stvoriti korisnika s lozinkom; provjeriti da lozinka nije upotrebljiva. (`CreateSuperuserTests.test_regular_user_password_is_not_saved`) |
 | ST-01 | Sustav: prijava putem Googlea i dovršetak registracije u pokrenutoj aplikaciji | Prijava Google računom s popisa testnih korisnika; zatim registracija umjetnika. | Nakon povratka, `/api/users/me/` vraća korisnika s `registration_complete: false`; nakon registracije `true`; nakon odjave 401. | Nije pokrenuto. | Nije pokrenuto | Otvoriti `/oauth/google/login/`; prijaviti se; otvoriti `/api/users/me/`; poslati registraciju kroz DRF sučelje; ponovno otvoriti `me`; odjaviti se; ponovno otvoriti `me`. |
 
 
@@ -320,7 +322,7 @@ const assert = require('assert');
 
 **Cilj:** Navesti reviziju aplikacije, okruženje i dokaze potrebne za tumačenje stvarnih rezultata u tablici ispitnih slučajeva. Dodajte kratak zapis izvođenja kada te podatke nije moguće jasno prenijeti poveznicom na kod ispitivanja ili CI izvođenje.
 
-**Najnovije izvođenje ili dokaz:** Najnovije izvođenje: 19. 11. 2026., lokalno u Docker okruženju (Django u kontejneru backend, PostgreSQL 18 u kontejneru db), naredba docker compose -f docker-compose-dev.yaml run --rm --build backend python3 manage.py test. Rezultat: pronađeno i izvedeno 115 testova, svi prošli (OK), provjera sustava bez primjedbi. Revizija aplikacije: commit 91376c2.
+**Najnovije izvođenje ili dokaz:** Najnovije izvođenje: 16. 12. 2026., lokalno u Docker okruženju (Django u kontejneru backend, PostgreSQL 18 u kontejneru db), naredba docker compose -f docker-compose-dev.yaml run --rm --build backend python3 manage.py test. Rezultat: pronađeno i izvedeno 179 testova, svi prošli (OK), provjera sustava bez primjedbi. Revizija aplikacije: commit c164804.
 
 Izvođenje u GitHub Actionsu (ci.yml) uspješno.
 
