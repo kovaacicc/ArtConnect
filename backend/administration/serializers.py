@@ -2,9 +2,12 @@ from django.db import transaction
 from rest_framework import serializers
 
 from opportunities.serializers import OpportunitySerializer
+from portfolio.models import ArtField
 from portfolio.serializers import ArtworkSerializer
 from users.models import ArtistProfile, OrganizerProfile, User
 from users.serializers import UserSerializer
+
+from .models import SearchCriterion, SystemSetting
 
 
 class AdminUserSerializer(UserSerializer):
@@ -94,3 +97,36 @@ class AdminArtworkSerializer(ArtworkSerializer):
 
 class RemoveContentSerializer(serializers.Serializer):
     reason = serializers.CharField(max_length=2000)
+
+
+class AdminArtFieldSerializer(serializers.ModelSerializer):
+    id = serializers.IntegerField(source="field_id", read_only=True)
+
+    class Meta:
+        model = ArtField
+        fields = ("id", "name", "active")
+
+
+class SearchCriterionSerializer(serializers.ModelSerializer):
+    id = serializers.IntegerField(source="criterion_id", read_only=True)
+
+    class Meta:
+        model = SearchCriterion
+        fields = ("id", "name", "active")
+
+
+class SystemSettingSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SystemSetting
+        fields = ("setting_key", "value")
+
+    def get_fields(self):
+        fields = super().get_fields()
+        if self.instance is not None:
+            fields["setting_key"].read_only = True
+        return fields
+
+
+class MonthlyReportQuerySerializer(serializers.Serializer):
+    year = serializers.IntegerField(min_value=2000, max_value=2100)
+    month = serializers.IntegerField(min_value=1, max_value=12)

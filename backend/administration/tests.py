@@ -1,10 +1,10 @@
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone as dt_timezone
 
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
-from opportunities.models import Opportunity
+from opportunities.models import Application, Opportunity
 from portfolio.models import ArtField, Artwork
 from users.models import ArtistProfile, OrganizerProfile, User
 
@@ -463,3 +463,183 @@ class AdminArtworkTests(APITestCase):
         self.client.force_login(self.artist)
         self.assertEqual(self.client.get(reverse("admin-artwork-list")).status_code, 403)
         self.assertEqual(self.remove(self.artwork, {"reason": "X"}).status_code, 403)
+
+
+class AdminArtFieldTests(APITestCase):
+    def setUp(self):
+        self.client.force_login(make_admin())
+        self.list_url = reverse("admin-art-field-list")
+        self.field = ArtField.objects.create(name="Keramika")
+
+    def detail_url(self, field):
+        return reverse("admin-art-field-detail", args=[field.pk])
+
+    def public_names(self):
+        return {field["name"] for field in self.client.get(reverse("art-fields")).data}
+
+    def test_create_art_field(self):
+        response = self.client.post(self.list_url, {"name": "Strip"}, format="json")
+        self.assertEqual(response.status_code, 201)
+        self.assertTrue(response.data["active"])
+        self.assertIn("Strip", self.public_names())
+
+    def test_duplicate_name_returns_400(self):
+        response = self.client.post(self.list_url, {"name": "Keramika"}, format="json")
+        self.assertEqual(response.status_code, 400)
+
+    def test_rename_art_field(self):
+        response = self.client.patch(self.detail_url(self.field), {"name": "Keramika i staklo"}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.field.refresh_from_db()
+        self.assertEqual(self.field.name, "Keramika i staklo")
+
+    def test_deactivated_field_is_hidden_but_listed_for_admin(self):
+        response = self.client.patch(self.detail_url(self.field), {"active": False}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("Keramika", self.public_names())
+        admin_fields = {field["name"]: field["active"] for field in self.client.get(self.list_url).data}
+        self.assertFalse(admin_fields["Keramika"])
+
+    def test_art_field_cannot_be_deleted(self):
+        self.assertEqual(self.client.delete(self.detail_url(self.field)).status_code, 405)
+        self.assertTrue(ArtField.objects.filter(pk=self.field.pk).exists())
+
+    def test_artist_cannot_create_art_field(self):
+        self.client.force_login(make_artist())
+        response = self.client.post(self.list_url, {"name": "Strip"}, format="json")
+        self.assertEqual(response.status_code, 403)
+
+
+class SearchCriterionTests(APITestCase):
+    def setUp(self):
+        self.client.force_login(make_admin())
+        self.list_url = reverse("admin-search-criterion-list")
+
+    def test_create_update_and_delete(self):
+        response = self.client.post(self.list_url, {"name": "Lokacija"}, format="json")
+        self.assertEqual(response.status_code, 201)
+        detail_url = reverse("admin-search-criterion-detail", args=[response.data["id"]])
+
+        response = self.client.patch(detail_url, {"name": "Grad", "active": False}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, {"id": response.data["id"], "name": "Grad", "active": False})
+
+        self.assertEqual(len(self.client.get(self.list_url).data), 1)
+        self.assertEqual(self.client.delete(detail_url).status_code, 204)
+        self.assertEqual(self.client.get(self.list_url).data, [])
+
+    def test_empty_name_returns_400(self):
+        response = self.client.post(self.list_url, {"name": ""}, format="json")
+        self.assertEqual(response.status_code, 400)
+
+
+class SystemSettingTests(APITestCase):
+    def setUp(self):
+        self.client.force_login(make_admin())
+        self.list_url = reverse("admin-setting-list")
+
+    def detail_url(self, key):
+        return reverse("admin-setting-detail", args=[key])
+
+    def test_create_update_and_delete(self):
+        response = self.client.post(
+            self.list_url, {"setting_key": "max_files", "value": "10"}, format="json"
+        )
+        self.assertEqual(response.status_code, 201)
+
+        response = self.client.patch(
+            self.detail_url("max_files"),
+            {"setting_key": "renamed", "value": "20"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, {"setting_key": "max_files", "value": "20"})
+
+        self.assertEqual(self.client.delete(self.detail_url("max_files")).status_code, 204)
+        self.assertEqual(self.client.get(self.detail_url("max_files")).status_code, 404)
+
+    def test_duplicate_key_returns_400(self):
+        self.client.post(self.list_url, {"setting_key": "max_files", "value": "10"}, format="json")
+        response = self.client.post(
+            self.list_url, {"setting_key": "max_files", "value": "5"}, format="json"
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_organizer_gets_403(self):
+        self.client.force_login(make_organizer())
+        self.assertEqual(self.client.get(self.list_url).status_code, 403)
+
+
+def moment(year, month, day=15):
+    return datetime(year, month, day, 12, 0, tzinfo=dt_timezone.utc)
+
+
+class MonthlyReportTests(APITestCase):
+    def setUp(self):
+        self.client.force_login(make_admin())
+        self.url = reverse("admin-monthly-report")
+
+    def register_artist(self, email, when):
+        artist = make_artist(email)
+        User.objects.filter(pk=artist.pk).update(registered_at=when)
+        return artist
+
+    def test_counts_for_selected_month(self):
+        november, december = moment(2026, 11), moment(2026, 12)
+
+        artist = self.register_artist("a1@example.com", november)
+        self.register_artist("a2@example.com", december)
+        unfinished = User.objects.create_user(email="new@example.com", display_name="Novi")
+        organizer = make_organizer()
+        User.objects.filter(pk__in=[unfinished.pk, organizer.pk]).update(registered_at=november)
+
+        first = make_opportunity(organizer, title="A", published_at=november)
+        make_opportunity(
+            organizer, title="B", published_at=november,
+            deleted_at=december, deletion_reason="Otkazano",
+        )
+        second = make_opportunity(organizer, title="C", published_at=december)
+        make_opportunity(organizer, title="Nacrt", status="preparation")
+
+        other = make_artist("a3@example.com")
+        for application in (
+            Application.objects.create(opportunity=first, artist=artist.artist_profile),
+            Application.objects.create(opportunity=first, artist=other.artist_profile),
+        ):
+            Application.objects.filter(pk=application.pk).update(submitted_at=november)
+        later = Application.objects.create(opportunity=second, artist=artist.artist_profile)
+        Application.objects.filter(pk=later.pk).update(submitted_at=december)
+
+        response = self.client.get(self.url, {"year": 2026, "month": 11})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.data,
+            {
+                "year": 2026,
+                "month": 11,
+                "registered_artists": 1,
+                "published_opportunities": 2,
+                "submitted_applications": 2,
+            },
+        )
+
+    def test_empty_month_returns_zeros(self):
+        response = self.client.get(self.url, {"year": 2020, "month": 1})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["registered_artists"], 0)
+        self.assertEqual(response.data["published_opportunities"], 0)
+        self.assertEqual(response.data["submitted_applications"], 0)
+
+    def test_defaults_to_current_month(self):
+        today = timezone.localdate()
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual((response.data["year"], response.data["month"]), (today.year, today.month))
+
+    def test_invalid_month_returns_400(self):
+        for params in ({"year": 2026, "month": 13}, {"year": 2026, "month": "abc"}):
+            self.assertEqual(self.client.get(self.url, params).status_code, 400, params)
+
+    def test_organizer_gets_403(self):
+        self.client.force_login(make_organizer())
+        self.assertEqual(self.client.get(self.url).status_code, 403)

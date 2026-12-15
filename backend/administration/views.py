@@ -5,23 +5,30 @@ from rest_framework import status
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import (
     ListAPIView,
+    ListCreateAPIView,
     RetrieveDestroyAPIView,
+    RetrieveUpdateAPIView,
     RetrieveUpdateDestroyAPIView,
 )
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from opportunities.models import Opportunity
-from portfolio.models import Artwork
+from opportunities.models import Application, Opportunity
+from portfolio.models import ArtField, Artwork
 from users.models import User
 
+from .models import SearchCriterion, SystemSetting
 from .permissions import IsAdmin
 from .serializers import (
+    AdminArtFieldSerializer,
     AdminArtworkSerializer,
     AdminOpportunitySerializer,
     AdminUserSerializer,
     AdminUserUpdateSerializer,
+    MonthlyReportQuerySerializer,
     RemoveContentSerializer,
+    SearchCriterionSerializer,
+    SystemSettingSerializer,
 )
 
 
@@ -212,3 +219,89 @@ class AdminArtworkDetailView(RemoveContentMixin, RetrieveDestroyAPIView):
 
     def get_queryset(self):
         return all_artworks()
+
+
+# A-03: područja umjetnosti se ne brišu jer ih koriste portfoliji i prilike, nego deaktiviraju
+class AdminArtFieldListCreateView(ListCreateAPIView):
+    serializer_class = AdminArtFieldSerializer
+    permission_classes = [IsAdmin]
+    pagination_class = None
+    queryset = ArtField.objects.order_by("name")
+
+
+class AdminArtFieldDetailView(RetrieveUpdateAPIView):
+    serializer_class = AdminArtFieldSerializer
+    permission_classes = [IsAdmin]
+    http_method_names = ["get", "patch", "head", "options"]
+    lookup_field = "field_id"
+    queryset = ArtField.objects.all()
+
+
+class SearchCriterionListCreateView(ListCreateAPIView):
+    serializer_class = SearchCriterionSerializer
+    permission_classes = [IsAdmin]
+    pagination_class = None
+    queryset = SearchCriterion.objects.order_by("name")
+
+
+class SearchCriterionDetailView(RetrieveUpdateDestroyAPIView):
+    serializer_class = SearchCriterionSerializer
+    permission_classes = [IsAdmin]
+    http_method_names = ["get", "patch", "delete", "head", "options"]
+    lookup_field = "criterion_id"
+    queryset = SearchCriterion.objects.all()
+
+
+class SystemSettingListCreateView(ListCreateAPIView):
+    serializer_class = SystemSettingSerializer
+    permission_classes = [IsAdmin]
+    pagination_class = None
+    queryset = SystemSetting.objects.order_by("setting_key")
+
+
+class SystemSettingDetailView(RetrieveUpdateDestroyAPIView):
+    serializer_class = SystemSettingSerializer
+    permission_classes = [IsAdmin]
+    http_method_names = ["get", "patch", "delete", "head", "options"]
+    lookup_field = "setting_key"
+    queryset = SystemSetting.objects.all()
+
+
+# F-020: brojevi za odabrani mjesec; bez parametara vraća tekući mjesec
+class MonthlyReportView(APIView):
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        today = timezone.localdate()
+        serializer = MonthlyReportQuerySerializer(
+            data={
+                "year": request.query_params.get("year", today.year),
+                "month": request.query_params.get("month", today.month),
+            }
+        )
+        serializer.is_valid(raise_exception=True)
+        year = serializer.validated_data["year"]
+        month = serializer.validated_data["month"]
+
+        registered_artists = User.objects.filter(
+            role=User.Role.ARTIST,
+            artist_profile__isnull=False,
+            registered_at__year=year,
+            registered_at__month=month,
+        ).count()
+        published_opportunities = Opportunity.objects.filter(
+            published_at__year=year, published_at__month=month
+        ).count()
+        submitted_applications = Application.objects.filter(
+            submitted_at__year=year, submitted_at__month=month
+        ).count()
+
+        return Response(
+            {
+                "year": year,
+                "month": month,
+                "registered_artists": registered_artists,
+                "published_opportunities": published_opportunities,
+                "submitted_applications": submitted_applications,
+            }
+        )

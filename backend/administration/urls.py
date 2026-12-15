@@ -1,6 +1,8 @@
 from django.urls import path
 
 from .views import (
+    AdminArtFieldDetailView,
+    AdminArtFieldListCreateView,
     AdminArtworkDetailView,
     AdminArtworkListView,
     AdminOpportunityDetailView,
@@ -9,6 +11,11 @@ from .views import (
     AdminUserActiveView,
     AdminUserDetailView,
     AdminUserListView,
+    MonthlyReportView,
+    SearchCriterionDetailView,
+    SearchCriterionListCreateView,
+    SystemSettingDetailView,
+    SystemSettingListCreateView,
 )
 
 urlpatterns = [
@@ -46,4 +53,27 @@ urlpatterns = [
         AdminArtworkDetailView.as_view(),
         name="admin-artwork-detail",
     ),
+    path("art-fields/", AdminArtFieldListCreateView.as_view(), name="admin-art-field-list"),
+    path(
+        "art-fields/<int:field_id>/",
+        AdminArtFieldDetailView.as_view(),
+        name="admin-art-field-detail",
+    ),
+    path(
+        "search-criteria/",
+        SearchCriterionListCreateView.as_view(),
+        name="admin-search-criterion-list",
+    ),
+    path(
+        "search-criteria/<int:criterion_id>/",
+        SearchCriterionDetailView.as_view(),
+        name="admin-search-criterion-detail",
+    ),
+    path("settings/", SystemSettingListCreateView.as_view(), name="admin-setting-list"),
+    path(
+        "settings/<str:setting_key>/",
+        SystemSettingDetailView.as_view(),
+        name="admin-setting-detail",
+    ),
+    path("reports/monthly/", MonthlyReportView.as_view(), name="admin-monthly-report"),
 ]
