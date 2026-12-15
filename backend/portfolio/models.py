@@ -11,7 +11,11 @@ class Artwork(models.Model):
     dimensions = models.CharField(max_length=100, blank=True)   
     description = models.TextField(blank=True)                  # TextField - dulji tekstovi poput opisa biografija
     is_public = models.BooleanField(default=True)
- 
+
+    # F-019: djelo koje ukloni administrator ostaje u bazi zbog obrazloženja
+    deleted_at = models.DateTimeField(null=True, blank=True)
+    deletion_reason = models.TextField(blank=True)
+
     def __str__(self):
         return self.title
 

@@ -50,7 +50,9 @@ class ArtworkListCreateView(ListCreateAPIView):
 
     def get_queryset(self):
         return (
-            Artwork.objects.filter(artist=self.request.user.artist_profile)
+            Artwork.objects.filter(
+                artist=self.request.user.artist_profile, deleted_at__isnull=True
+            )
             .prefetch_related("files")
             .order_by("-artwork_id")
         )
@@ -69,7 +71,7 @@ class ArtworkDetailView(RetrieveUpdateDestroyAPIView):
 
     def get_queryset(self):
         return Artwork.objects.filter(
-            artist=self.request.user.artist_profile
+            artist=self.request.user.artist_profile, deleted_at__isnull=True
         ).prefetch_related("files")
 
 
@@ -84,6 +86,7 @@ class ArtworkFileCreateView(CreateAPIView):
             Artwork,
             artwork_id=self.kwargs["artwork_id"],
             artist=self.request.user.artist_profile,
+            deleted_at__isnull=True,
         )
         serializer.save(artwork=artwork)
 
@@ -98,6 +101,7 @@ class ArtworkFileDestroyView(DestroyAPIView):
         return ArtworkFile.objects.filter(
             artwork__artwork_id=self.kwargs["artwork_id"],
             artwork__artist=self.request.user.artist_profile,
+            artwork__deleted_at__isnull=True,
         )
 
 

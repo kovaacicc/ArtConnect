@@ -22,8 +22,9 @@ class ArtworkFileInline(admin.TabularInline):
 
 @admin.register(Artwork)
 class ArtworkAdmin(admin.ModelAdmin):
-    list_display = ("title", "artist", "year_created", "is_public")
+    list_display = ("title", "artist", "year_created", "is_public", "deleted_at")
     list_filter = ("is_public", "year_created")
+    readonly_fields = ("deleted_at", "deletion_reason")
     search_fields = ("title", "artist__first_name", "artist__last_name")
     inlines = [ArtworkFileInline]
 

@@ -145,9 +145,9 @@ class PublicArtistSerializer(serializers.ModelSerializer):
         return ArtFieldSerializer(active_fields, many=True).data
 
     def get_artworks(self, profile):
-        public_artworks = profile.artworks.filter(is_public=True).prefetch_related(
-            "files"
-        )
+        public_artworks = profile.artworks.filter(
+            is_public=True, deleted_at__isnull=True
+        ).prefetch_related("files")
         return ArtworkSerializer(public_artworks, many=True).data
 
     def get_participations(self, profile):
