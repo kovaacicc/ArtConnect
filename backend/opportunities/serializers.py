@@ -51,8 +51,9 @@ class OpportunitySerializer(serializers.ModelSerializer):
             "reward",
             "status",
             "created_at",
+            "published_at",
         )
-        read_only_fields = ("status", "created_at")
+        read_only_fields = ("status", "created_at", "published_at")
 
     def validate_deadline(self, value):
         if value is None:

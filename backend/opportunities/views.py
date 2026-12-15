@@ -121,7 +121,11 @@ class OpportunityStatusView(APIView):
             self.check_can_open(request.user, opportunity)
 
         opportunity.status = new_status
-        opportunity.save(update_fields=["status"])
+        update_fields = ["status"]
+        if new_status == Opportunity.Status.OPEN and opportunity.published_at is None:
+            opportunity.published_at = timezone.now()
+            update_fields.append("published_at")
+        opportunity.save(update_fields=update_fields)
         return Response(OpportunitySerializer(opportunity).data)
 
     @staticmethod
