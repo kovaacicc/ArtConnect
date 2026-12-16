@@ -64,6 +64,7 @@ export interface ProfileUpdate {
   website_url: string;
   social_url: string;
   art_fields: number[]; // PATCH prima id-eve područja
+  portfolio_public: boolean;
 }
 
 export interface Opportunity {

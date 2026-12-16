@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, Sparkles, FileText, User, Sun, Moon, Home, LogOut } from 'lucide-react';
 import Logo from '../Logo'; 
 import '../../styles/artist.css'; 
-import { logout } from '../../services/auth'; 
+import { getMe, logout } from '../../services/auth';
 
 // Početna je dodana na kraj liste
 const NAV = [
@@ -17,6 +17,17 @@ const NAV = [
 export default function ArtistLayout() {
   const [light, setLight] = useState(document.documentElement.dataset.theme === 'light');
   const navigate = useNavigate();
+  const [allowed, setAllowed] = useState(false);
+
+  // Kao u organizerLayout: na /umjetnik smije samo umjetnik, ostale vraćamo na početnu.
+  useEffect(() => {
+    getMe()
+      .then((user) => {
+        if (user.role === 'artist') setAllowed(true);
+        else navigate('/', { replace: true });
+      })
+      .catch(() => navigate('/', { replace: true }));
+  }, [navigate]);
 
   const toggleTheme = () => {
     const next = light ? 'dark' : 'light';
@@ -30,6 +41,8 @@ export default function ArtistLayout() {
     await logout().catch(() => {});
     navigate('/');
   };
+
+  if (!allowed) return <main className="loading" aria-busy="true" />;
 
   return (
     <div className="ac ac-shell">

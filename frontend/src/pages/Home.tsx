@@ -23,6 +23,7 @@ export default function Home({ user, onLogout }: Props) {
         <h1>Dobar dan, {greetingName(user)}.</h1>
                 {user.role === 'organizer' && <Link to="/organizator" className="link">Organizatorski dio →</Link>}
                 {user.role === 'artist' && <Link to="/umjetnik" className="link">Umjetnički dio →</Link>}
+                {user.role === 'admin' && <Link to="/administrator" className="link">Administracija →</Link>}
         {waitingForApproval && <p className="home-note">Vaš račun organizatora čeka odobrenje administratora.</p>}
       </main>
     </div>
