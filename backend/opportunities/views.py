@@ -16,6 +16,9 @@ from .models import Opportunity
 from .permissions import IsOrganizer
 from .serializers import DeleteSerializer, OpportunitySerializer, StatusChangeSerializer
 
+# F-019, F-007.1: drugima se ne prikazuju prilike blokiranog ili neodobrenog organizatora
+VISIBLE_ORGANIZER = Q(organizer__user__is_active=True, organizer__approved=True)
+
 
 class OpportunityListCreateView(ListCreateAPIView):
     serializer_class = OpportunitySerializer
@@ -28,7 +31,7 @@ class OpportunityListCreateView(ListCreateAPIView):
 
     def get_queryset(self):
         return (
-            Opportunity.objects.filter(deleted_at__isnull=True)
+            Opportunity.objects.filter(VISIBLE_ORGANIZER, deleted_at__isnull=True)
             .exclude(status=Opportunity.Status.PREPARATION)
             .select_related("organizer", "field")
             .order_by("-created_at")
@@ -71,7 +74,7 @@ class OpportunityDetailView(RetrieveUpdateDestroyAPIView):
             # mijenjati i brisati smije samo vlasnik
             return queryset.filter(organizer=self.request.user.organizer_profile)
         return queryset.filter(
-            ~Q(status=Opportunity.Status.PREPARATION)
+            (~Q(status=Opportunity.Status.PREPARATION) & VISIBLE_ORGANIZER)
             | Q(organizer_id=self.request.user.pk)
         )
 
@@ -121,7 +124,11 @@ class OpportunityStatusView(APIView):
             self.check_can_open(request.user, opportunity)
 
         opportunity.status = new_status
-        opportunity.save(update_fields=["status"])
+        update_fields = ["status"]
+        if new_status == Opportunity.Status.OPEN and opportunity.published_at is None:
+            opportunity.published_at = timezone.now()
+            update_fields.append("published_at")
+        opportunity.save(update_fields=update_fields)
         return Response(OpportunitySerializer(opportunity).data)
 
     @staticmethod

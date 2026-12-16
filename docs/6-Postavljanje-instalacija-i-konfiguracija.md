@@ -77,7 +77,9 @@ U tablici i opisu navedite **nazive i svrhu** varijabli, gdje ovlašteni održav
 ### Pristup i administracija
 
 - **Nadzor rada i zapisi pogrešaka:** [Objasnite gdje i kako ovlašteni članovi tima pristupaju zapisima poslužitelja (engl. *logs*) te kako pregledati pogreške aplikacije.]
-- **Upravljanje administratorskim ovlastima:** [Ako aplikacija ima administratorsku ili moderatorsku ulogu, navedite putanju do sučelja i proceduru dodjele uloge bez javnog otkrivanja pristupnih podataka. Ako nema administratorskog sučelja, to kratko navedite.]
+- **Upravljanje administratorskim ovlastima:** Aplikacija razlikuje dvije razine pristupa.
+  - **Developer (Django administracijsko sučelje, `/admin/`):** pristupa mu samo član tima s računom superusera. Račun se stvara u poslužiteljskom kontejneru naredbom `docker compose -f docker-compose-dev.yaml exec backend python manage.py createsuperuser` (u produkciji s `docker-compose-prod.yaml`), koja traži e-poštu, ime i lozinku. Lozinku ima samo superuser; obični korisnici je nemaju i prijavljuju se isključivo putem Googlea. Lozinka se ne zapisuje u repozitorij ni u dokumentaciju; svaki developer postavlja vlastitu, a zaboravljenu mijenja naredbom `... exec backend python manage.py changepassword <e-pošta>`.
+  - **Administrator aplikacije (uloga `admin`):** korisnik se najprije prijavi putem Googlea, a zatim mu developer u Django administracijskom sučelju (Users → odabrani korisnik) postavi ulogu „Administrator”. Ulogu administratora nije moguće odabrati pri registraciji niti je može dodijeliti drugi administrator aplikacije (AS-01). Administrator aplikacije svoje radnje (F-007.1, F-019, F-020) obavlja kroz API `/api/administration/`, a ne kroz Django administracijsko sučelje.
 - **Postupak ažuriranja:** [Opišite kako izmjena iz glavne grane dolazi do postavljene aplikacije. Navedite izvodi li se postavljanje ručno, kontinuiranom isporukom ili kontinuiranim postavljanjem te koje provjere prethode postavljanju.]
 - **Sigurnosne kopije i oporavak:** [Dokumentirajte samo ako ga je tim stvarno konfigurirao i koristio.]
 

@@ -106,6 +106,7 @@ package "Domain Layer" {
   class Artwork <<Entity>> {
     +title: String
     +is_public: boolean
+    +deleted_at: DateTime
   }
 
   class ArtField <<Entity>> {
@@ -163,6 +164,7 @@ note right of PublicArtistView
   - profile visible only if
     portfolio_public = true AND user.is_active = true
   - artworks shown only if is_public = true
+    AND not removed by admin (deleted_at is null)
     (filtered in PublicArtistSerializer.get_artworks)
   - art fields shown only if active = true
     (filtered in PublicArtistSerializer.get_art_fields)
@@ -171,6 +173,7 @@ end note
 note bottom of ArtworkListCreateView
   Ownership:
   - get_queryset returns only the logged-in artist's artworks
+    that were not removed by admin
   - perform_create sets the artist from the login
 end note
 

@@ -225,6 +225,21 @@ class StatusChangeTests(APITestCase):
         self.opportunity.refresh_from_db()
         self.assertEqual(self.opportunity.status, "open")
 
+    def test_first_publish_sets_published_at(self):
+        self.assertIsNone(self.opportunity.published_at)
+        self.change("open")
+        self.opportunity.refresh_from_db()
+        self.assertIsNotNone(self.opportunity.published_at)
+
+    def test_reopening_keeps_original_published_at(self):
+        self.change("open")
+        self.opportunity.refresh_from_db()
+        first_published_at = self.opportunity.published_at
+        self.change("closed")
+        self.change("open")
+        self.opportunity.refresh_from_db()
+        self.assertEqual(self.opportunity.published_at, first_published_at)
+
     def test_full_lifecycle(self):
         for new_status in ("open", "closed", "open", "selection", "finished"):
             self.assertEqual(self.change(new_status).status_code, 200, new_status)

@@ -45,6 +45,9 @@ class Opportunity(models.Model):
     )
     results = models.TextField(blank=True)
 
+    # F-020: trenutak prve objave (preparation -> open); ponovno otvaranje ga ne mijenja
+    published_at = models.DateTimeField(null=True, blank=True)
+
     # F-010: obrisana objavljena prilika se ne briše iz baze da se sačuva obrazloženje
     deleted_at = models.DateTimeField(null=True, blank=True)
     deletion_reason = models.TextField(blank=True)

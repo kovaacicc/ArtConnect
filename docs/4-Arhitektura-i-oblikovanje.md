@@ -32,7 +32,7 @@ Dijagram prikazuje logičku podjelu ArtConnecta na komponente, njihove veze i va
 | Modul za portfolije                  | Upravljanje portfoliom umjetnika i javni prikaz djela.                                             | Podaci o djelima imaju vlastitu odgovornost, neovisno o prilikama.      |
 | Modul za prilike                     | Objava i upravljanje prilikama, pretraživanje te statusi prilika.                                  | Organizatorova strana objave odvojena je od umjetnikove strane prijave. |
 | Modul za prijave                     | Prijava na priliku, praćenje statusa, dopune, odluke organizatora i dodavanje događaja u kalendar. | Životni ciklus prijave ima jasno mjesto odgovornosti.                   |
-| Modul za administraciju i izvještaje | Upravljanje korisnicima, kategorijama i postavkama te statistika i mjesečni izvještaji.            | Administrativne ovlasti odvojene su od uobičajenog rada korisnika.      |
+| Modul za administraciju i izvještaje | Upravljanje korisnicima, odobravanje organizatora, uklanjanje objavljenog sadržaja, upravljanje kategorijama i postavkama te statistika i mjesečni izvještaji. | Administrativne ovlasti odvojene su od uobičajenog rada korisnika.      |
 | PostgreSQL                           | Trajna pohrana podataka aplikacije.                                                                | Smještena je unutar granice sustava, kao dio aplikacije.                |
 
 ## 4.3 Podaci i detaljno oblikovanje

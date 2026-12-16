@@ -215,40 +215,41 @@ Specifikacije opisuju ponašanje aplikacije kakvo jest u trenutačnoj implementa
 
 ### UC-16: Upravljanje korisnicima i sadržajem
 
-> **_Trenutačno oblikovanje_ (djelomično):** administrator ove radnje trenutačno obavlja kroz Djangovo administracijsko sučelje (`/admin/`), a ne kroz web-klijent.
+> **_Trenutačno oblikovanje_ (djelomično):** poslužiteljski dio je ostvaren i ispitan (API pod `/api/administration/`), a sučelje u web-klijentu još nije izrađeno.
 
 | Element specifikacije             | Opis |
 | :-------------------------------- | :--- |
 | **Primarni akter**                | Administrator |
 | **Povezani zahtjevi**             | F-007.1, F-019 |
 | **Preduvjeti**                    | Administrator je prijavljen putem OAuth 2.0 servisa i ima ulogu administratora. |
-| **Glavni uspješni tok**           | 1. Administrator otvara popis korisnika, organizatora ili objavljenog sadržaja.<br>2. Pregledava zapis i odabire radnju: uređivanje, blokiranje ili uklanjanje korisnika ili sadržaja, odnosno odobravanje računa organizatora.<br>3. Aplikacija sprema promjenu. |
-| **Alternativni tokovi / Iznimke** | **2a — Blokiranje (deaktivacija) umjetnika:** njegov portfolio prestaje biti vidljiv drugim korisnicima; nakon ponovne aktivacije opet je vidljiv. |
-| **Posljedice (ishod)**            | Promjena je odmah vidljiva u sustavu; odobreni organizator može objavljivati prilike (UC-05). |
+| **Glavni uspješni tok**           | 1. Administrator otvara popis korisnika (umjetnika i organizatora) ili objavljenog sadržaja (prilika i djela) te ga po potrebi filtrira i pretražuje.<br>2. Pregledava zapis i odabire radnju: za korisnika uređivanje profilnih podataka, blokiranje, odblokiranje ili trajno brisanje, a za organizatora i odobravanje ili povlačenje odobrenja; za sadržaj uklanjanje uz obrazloženje.<br>3. Aplikacija sprema promjenu. |
+| **Alternativni tokovi / Iznimke** | **2a — Blokiranje korisnika:** blokirani korisnik nema pristup aplikaciji, a njegov portfolio i prilike nisu vidljivi drugim korisnicima; nakon odblokiranja opet su vidljivi.<br>**2b — Povlačenje odobrenja organizatora:** organizator ne može objavljivati nove prilike, a njegove objavljene prilike nisu vidljive drugima dok ga administrator ponovno ne odobri.<br>**2c — Uklanjanje sadržaja bez obrazloženja:** aplikacija odbija uklanjanje.<br>**2d — Odabrani korisnik je administrator:** aplikacija se ponaša kao da korisnik ne postoji; administrator ne može urediti, blokirati ni obrisati drugog administratora ni sebe.<br>**2e — Trajno brisanje korisnika:** brišu se i svi njegovi podaci (portfolio, prilike i prijave). |
+| **Posljedice (ishod)**            | Promjena je odmah vidljiva u sustavu; odobreni organizator može objavljivati prilike (UC-05). Uklonjeni sadržaj više nije vidljiv ni autoru, a obrazloženje ostaje spremljeno. |
 
 ### UC-17: Upravljanje kategorijama i postavkama
 
-> **_Trenutačno oblikovanje_ (djelomično):** administrator kategorije, kriterije pretraživanja i postavke trenutačno uređuje kroz Djangovo administracijsko sučelje (`/admin/`).
+> **_Trenutačno oblikovanje_ (djelomično):** poslužiteljski dio je ostvaren i ispitan (API pod `/api/administration/`), a sučelje u web-klijentu još nije izrađeno.
 
 | Element specifikacije             | Opis |
 | :-------------------------------- | :--- |
 | **Primarni akter**                | Administrator |
 | **Povezani zahtjevi**             | F-020 |
 | **Preduvjeti**                    | Administrator je prijavljen i ima ulogu administratora. |
-| **Glavni uspješni tok**           | 1. Administrator otvara kategorije umjetnosti, kriterije pretraživanja ili postavke sustava.<br>2. Dodaje, uređuje ili deaktivira stavku.<br>3. Aplikacija sprema promjenu. |
-| **Alternativni tokovi / Iznimke** | **2a — Deaktivacija područja koje umjetnici već koriste:** područje se više ne nudi pri registraciji i ne prikazuje na profilima, ali veze s postojećim umjetnicima ostaju spremljene. |
-| **Posljedice (ishod)**            | Kategorije, kriteriji i postavke ažurirani su i odmah se primjenjuju u aplikaciji. |
+| **Glavni uspješni tok**           | 1. Administrator otvara kategorije umjetnosti, kriterije pretraživanja ili postavke sustava.<br>2. Dodaje ili uređuje stavku; kategoriju deaktivira, a kriterij ili postavku može i obrisati.<br>3. Aplikacija sprema promjenu. |
+| **Alternativni tokovi / Iznimke** | **2a — Deaktivacija područja koje umjetnici već koriste:** područje se više ne nudi pri registraciji i ne prikazuje na profilima, ali veze s postojećim umjetnicima ostaju spremljene.<br>**2b — Brisanje kategorije:** aplikacija ne dopušta brisanje; kategorija se može samo deaktivirati.<br>**2c — Kategorija s postojećim nazivom ili postavka s postojećim ključem:** aplikacija odbija spremanje. |
+| **Posljedice (ishod)**            | Kategorije umjetnosti ažurirane su i odmah se primjenjuju u aplikaciji. Kriteriji pretraživanja i postavke sustava se spremaju, ali ih ostatak aplikacije zasad ne koristi. |
 
 ### UC-18: Pregled mjesečnih izvještaja
 
-> **_Trenutačno oblikovanje_:** ponašanje još nije ostvareno.
+> **_Trenutačno oblikovanje_ (djelomično):** poslužiteljski dio je ostvaren i ispitan (API pod `/api/administration/`), a sučelje u web-klijentu još nije izrađeno.
 
 | Element specifikacije             | Opis |
 | :-------------------------------- | :--- |
 | **Primarni akter**                | Administrator |
 | **Povezani zahtjevi**             | F-020 |
 | **Preduvjeti**                    | Administrator je prijavljen i ima ulogu administratora. |
-| **Glavni uspješni tok**           | 1. Administrator otvara izvještaje i odabire mjesec.<br>2. Aplikacija prikazuje broj registriranih umjetnika, objavljenih prilika i predanih prijava u tom mjesecu. |
+| **Glavni uspješni tok**           | 1. Administrator otvara izvještaje i odabire godinu i mjesec; bez odabira prikazuje se tekući mjesec.<br>2. Aplikacija prikazuje broj umjetnika koji su dovršili registraciju, prilika prvi put objavljenih i prijava predanih u tom mjesecu. |
+| **Alternativni tokovi / Iznimke** | **1a — Neispravan mjesec ili godina:** aplikacija odbija zahtjev. |
 | **Posljedice (ishod)**            | Nema promjene podataka; prikazani brojevi odgovaraju stvarnim podacima. |
 
 ---
@@ -267,12 +268,13 @@ Provjera uspoređuje dijagram (3.1), specifikacije (3.2), zahtjeve i aktere (2.1
 
 - U 2.3 ispravljeni su popisi zahtjeva uz aktere (uklonjeni nepostojeći F-021 i F-022 te zahtjevi pogrešno dodijeljeni ulogama).
 - Popunjena je matrica sljedivosti u 2.6.
-- U 5.2 dodani su ispitni slučajevi CT-70 – CT-115 za portfolio, koji su postojali u kodu, ali ne u dokumentaciji.
+- U 5.2 dodani su ispitni slučajevi CT-70 – CT-115 za portfolio, koji su postojali u kodu, ali ne u dokumentaciji, te CT-116 – CT-179 za administratorske funkcije.
 - Napisane su specifikacije UC-01 – UC-18 u 3.2.
 - UC-09 preimenovan je iz „Praćenje statusa prilike” u „Praćenje statusa prijave”, jer se F-013 i proširenja UC-12 i UC-13 odnose na status prijave.
 
 **Otvorena pitanja:**
 
-- **Ponašanje bez ispitnog slučaja.** Odobravanje organizatora (F-007.1), prikaz karte (F-008) i upravljanje korisnicima (F-019) ostvareni su ili djelomično ostvareni, ali nemaju ispitni slučaj.
+- **Ponašanje bez ispitnog slučaja.** Prikaz karte (F-008) je ostvaren, ali nema ispitni slučaj.
+- **Administratorski obrasci bez sučelja.** UC-16 – UC-18 ostvareni su i ispitani u poslužiteljskom dijelu (CT-118 – CT-179), ali još nemaju sučelje u web-klijentu.
 
 Provjeru treba ponoviti kad se ostvare obrasci označeni kao _trenutačno oblikovanje_.

@@ -34,7 +34,12 @@ class UserManager(BaseUserManager):
         # POTREBNO dodati za custom objects manager što UserManger upravo i jest
         extra.setdefault("role", User.Role.ADMIN)                           
         extra.setdefault("is_superuser", True)
-        return self.create_user(email, display_name, password, **extra)
+        user = self.create_user(email, display_name, **extra)
+        # samo developer (superuser) ima lozinku za prijavu na /admin; ostali se prijavljuju preko Googlea
+        if password:
+            user.set_password(password)
+            user.save(using=self._db)
+        return user
 
 
 # klasa User definira atribute tablice User, tj. kako instanca (redak) klase (tablice) User izgleda

@@ -124,6 +124,8 @@ entity "Artwork" as Artwork {
   dimensions : text
   description : text
   is_public : boolean
+  deleted_at : datetime
+  deletion_reason : text
 }
 
 entity "Artwork File" as ArtworkFile {
@@ -166,6 +168,7 @@ entity "Opportunity" as Opportunity {
   reward : text
   status : enum
   results : text
+  published_at : datetime
   deleted_at : datetime
   deletion_reason : text
 }
