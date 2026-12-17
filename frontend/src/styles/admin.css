@@ -1,0 +1,18 @@
+/* Dodatni stil za administraciju (uz artist.css koji daje okvir i temu) */
+.ac-table-wrap { overflow-x: auto; background: var(--ac-panel); border: 1px solid var(--ac-line); border-radius: 20px; }
+.ac-table { width: 100%; border-collapse: collapse; font-size: 0.93rem; }
+.ac-table th { text-align: left; font-weight: 500; color: var(--ac-muted); padding: 0.9rem 1rem; border-bottom: 1px solid var(--ac-line); white-space: nowrap; }
+.ac-table td { padding: 0.85rem 1rem; border-bottom: 1px solid var(--ac-line); vertical-align: middle; }
+.ac-table tr:last-child td { border-bottom: none; }
+.ac-table td small { display: block; color: var(--ac-muted); margin-top: 0.15rem; }
+.ac-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.ac-badge--ok { color: var(--ac-good); background: rgba(62, 207, 142, 0.16); }
+.ac-badge--bad { color: var(--ac-bad); background: rgba(255, 107, 107, 0.16); }
+.ac-badge--warn { color: var(--ac-warn); background: rgba(245, 185, 66, 0.16); }
+.ac-badge--neutral { color: var(--ac-muted); }
+.ac-badges { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.ac-admin-links { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.ac-inline-form { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.25rem; }
+.ac-inline-form .ac-input { flex: 1 1 200px; width: auto; }
+.ac-month-picker { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.5rem; }
+.ac-month-picker .ac-input { width: auto; }

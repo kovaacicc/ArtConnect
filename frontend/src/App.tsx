@@ -22,6 +22,14 @@ import Applications from './pages/artist/Applications';
 import ArtistProfile from './pages/artist/ArtistProfile';
 
 
+import AdminLayout from './components/admin/AdminLayout'
+import AdminHome from './pages/admin/AdminHome'
+import AdminUsers from './pages/admin/AdminUsers'
+import AdminOpportunities from './pages/admin/AdminOpportunities'
+import AdminArtworks from './pages/admin/AdminArtworks'
+import AdminCatalog from './pages/admin/AdminCatalog'
+import AdminReports from './pages/admin/AdminReports'
+
 function Start() {
   const [user, setUser] = useState<User | null | undefined>(undefined)
   const [offline, setOffline] = useState(false)
@@ -98,7 +106,6 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Start />} />
         
-        {}
         <Route path="/organizator" element={<OrganizerLayout />}>
           <Route index element={<OrganizerHome />} />
           <Route path="moje" element={<MyOpportunities />} />
@@ -109,7 +116,6 @@ export default function App() {
           <Route path="statistika" element={<OrganizerStats />} />
         </Route>
 
-        {}
         <Route path="/umjetnik" element={<ArtistLayout />}>
           <Route index element={<ArtistDashboard />} />
           <Route path="prilike" element={<Opportunities />} />
@@ -117,7 +123,15 @@ export default function App() {
           <Route path="prijave" element={<Applications />} />
           <Route path="profil" element={<ArtistProfile />} />
         </Route>
-        {}
+
+        <Route path="/administrator" element={<AdminLayout />}>
+          <Route index element={<AdminHome />} />
+          <Route path="korisnici" element={<AdminUsers />} />
+          <Route path="prilike" element={<AdminOpportunities />} />
+          <Route path="djela" element={<AdminArtworks />} />
+          <Route path="sifrarnici" element={<AdminCatalog />} />
+          <Route path="izvjesca" element={<AdminReports />} />
+        </Route>
         
       </Routes>
     </BrowserRouter>

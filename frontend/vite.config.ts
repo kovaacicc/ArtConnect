@@ -9,7 +9,8 @@ export default defineConfig({
     proxy: {
       '/api': backend,
       '/oauth': backend,
-      '/admin': backend,
+      // samo /admin i /admin/..., ne /administrator (React rute admin sučelja), kao u nginxu
+      '^/admin(/|$)': backend,
       '/static': backend,
     },
   },

@@ -77,6 +77,7 @@ export default function ArtistProfile() {
           {user && <p className="ac-muted">{user.email}</p>}
           <div className="ac-row">
             {p.art_fields.map((f) => <span key={f.id} className="ac-chip">{f.name}</span>)}
+            <span className="ac-chip">{p.portfolio_public ? 'Portfolio javan' : 'Portfolio privatan'}</span>
           </div>
           <div className="ac-profile-stats">
             <span><strong>{works.length}</strong> radova</span>
@@ -209,12 +210,13 @@ function ProfileModal({ p, fields, onClose, onSave }: {
     work_description: p.work_description, website_url: p.website_url, social_url: p.social_url,
   });
   const [ids, setIds] = useState<number[]>(p.art_fields.map((x) => x.id));
+  const [pub, setPub] = useState(p.portfolio_public);
   const set = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }));
   const toggle = (id: number) => setIds((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
   return (
     <Modal title="Uredi profil" onClose={onClose}>
-      <form className="ac-form" onSubmit={(e) => { e.preventDefault(); onSave({ ...f, art_fields: ids }); }}>
+      <form className="ac-form" onSubmit={(e) => { e.preventDefault(); onSave({ ...f, art_fields: ids, portfolio_public: pub }); }}>
         <div className="ac-row">
           <label className="ac-grow">Ime<input className="ac-input" required value={f.first_name} onChange={(e) => set('first_name', e.target.value)} /></label>
           <label className="ac-grow">Prezime<input className="ac-input" required value={f.last_name} onChange={(e) => set('last_name', e.target.value)} /></label>
@@ -235,6 +237,10 @@ function ProfileModal({ p, fields, onClose, onSave }: {
           <label className="ac-grow">Web-stranica<input className="ac-input" type="url" placeholder="https://" value={f.website_url} onChange={(e) => set('website_url', e.target.value)} /></label>
           <label className="ac-grow">Društvena mreža<input className="ac-input" type="url" placeholder="https://" value={f.social_url} onChange={(e) => set('social_url', e.target.value)} /></label>
         </div>
+        <label className="ac-check">
+          <input type="checkbox" checked={pub} onChange={(e) => setPub(e.target.checked)} />
+          Portfolio je javno vidljiv (javna su samo djela označena kao javna)
+        </label>
         <div className="ac-row ac-row--end">
           <button type="button" className="ac-btn ac-btn--ghost" onClick={onClose}>Odustani</button>
           <button className="ac-btn ac-btn--primary" disabled={ids.length === 0}>Spremi promjene</button>

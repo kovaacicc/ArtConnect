@@ -31,12 +31,19 @@ async function ensureCsrfToken(): Promise<string> {
   return token ?? ''
 }
 
+// Ugniježđene greške (npr. {"artist_profile": {"website_url": ["..."]}}) spajamo u jedan tekst.
+function flatten(value: unknown): string {
+  if (Array.isArray(value)) return value.map(flatten).join(' ')
+  if (value && typeof value === 'object') return Object.values(value).map(flatten).join(' ')
+  return String(value)
+}
+
 function parseErrors(body: unknown): { message: string; fieldErrors: FieldErrors } {
   const fieldErrors: FieldErrors = {}
   let message = ''
   if (body && typeof body === 'object' && !Array.isArray(body)) {
     for (const [key, value] of Object.entries(body as Record<string, unknown>)) {
-      const text = Array.isArray(value) ? value.join(' ') : String(value)
+      const text = flatten(value)
       if (key === 'detail' || key === 'non_field_errors') message = text
       else fieldErrors[key] = text
     }
