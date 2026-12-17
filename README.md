@@ -43,6 +43,12 @@ docker compose -f docker-compose-dev.yaml up --build
 
 **Adresa:** http://localhost
 
+**Testni podaci (samo lokalno):** za lažnog organizatora i nekoliko prilika na koje se može prijaviti, dok aplikacija radi pokrenuti:
+```bash
+docker compose -f docker-compose-dev.yaml exec backend python3 manage.py seed_opportunities
+```
+Naredba se može pokrenuti više puta (ne stvara duplikate). Podaci su u [seed_opportunities.py](backend/opportunities/management/commands/seed_opportunities.py). Ne pokretati u produkciji jer su prilike vidljive svim korisnicima.
+
 Produkcijsko pokretanje:
 ```bash
 git clone https://github.com/kovaacicc/ArtConnect
