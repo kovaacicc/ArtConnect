@@ -1,7 +1,8 @@
 import { api, ApiError } from './api'
-import type { ArtistProfile, Artwork, ArtworkFile, ArtworkInput, Exhibition, ProfileUpdate } from '../types/artist'
+import type {
+  Application, ApplicationCreated, ApplicationInput, ArtistProfile, Artwork, ArtworkFile, ArtworkInput, Exhibition, ProfileUpdate,
+} from '../types/artist'
 
-// Backend može vratiti običan niz ili paginirani objekt { results: [...] }.
 type Listed<T> = T[] | { results: T[] }
 const unwrap = <T,>(d: Listed<T>): T[] => (Array.isArray(d) ? d : d.results)
 
@@ -30,6 +31,11 @@ export const artistApi = {
   createExhibition: (e: { title: string; year: number | null; description: string }) =>
     api.post<Exhibition>('/api/portfolio/exhibitions/', e),
   deleteExhibition: (id: number) => api.delete<void>(`/api/portfolio/exhibitions/${id}/`),
+
+  // Prijave na prilike
+  applyToOpportunity: (opportunityId: number, data: ApplicationInput) =>
+    api.post<ApplicationCreated>(`/api/opportunities/${opportunityId}/applications/`, data),
+  getMyApplications: () => api.get<Application[]>('/api/opportunities/applications/mine/'),
 }
 
 export const formatDate = (iso: string) =>
