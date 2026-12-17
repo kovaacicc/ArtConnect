@@ -112,7 +112,7 @@ Specifikacije opisuju ponašanje aplikacije kakvo jest u trenutačnoj implementa
 
 ### UC-08: Prijava na priliku
 
-> **_Trenutačno oblikovanje_:** model podataka za prijave postoji, ali ponašanje još nije ostvareno.
+> **_Trenutačno oblikovanje_ (djelomično):** poslužiteljski dio je ostvaren i ispitan (POST `/api/opportunities/<id>/applications/`, CT-182 – CT-191), a sučelje u web-klijentu još nije izrađeno. Dodatni materijali predaju se kao poveznice (naziv i URL), a ne kao učitane datoteke, pa iznimka 3a zasad ne nastupa.
 
 | Element specifikacije             | Opis |
 | :-------------------------------- | :--- |
@@ -125,7 +125,7 @@ Specifikacije opisuju ponašanje aplikacije kakvo jest u trenutačnoj implementa
 
 ### UC-09: Praćenje statusa prijave
 
-> **_Trenutačno oblikovanje_:** ponašanje još nije ostvareno.
+> **_Trenutačno oblikovanje_ (djelomično):** poslužiteljski dio je ostvaren i ispitan (GET `/api/opportunities/applications/mine/`, CT-192 – CT-194), a sučelje u web-klijentu još nije izrađeno.
 
 | Element specifikacije             | Opis |
 | :-------------------------------- | :--- |
