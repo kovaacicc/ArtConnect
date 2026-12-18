@@ -104,7 +104,7 @@ jobs:
         run: docker compose -f docker-compose-dev.yaml up --build -d
 
       - name: Wait for app
-        run: curl --retry 30 --retry-delay 2 --retry-connrefused -sf http://localhost/ -o /dev/null
+        run: curl --retry 60 --retry-delay 2 --retry-connrefused --retry-all-errors -sf http://localhost/ -o /dev/null
 
       - uses: actions/setup-python@v5
         with:
