@@ -12,9 +12,17 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Opportunity
+from portfolio.permissions import IsArtist
+
+from .models import Application, Opportunity
 from .permissions import IsOrganizer
-from .serializers import DeleteSerializer, OpportunitySerializer, StatusChangeSerializer
+from .serializers import (
+    ApplicationCreateSerializer,
+    ApplicationSerializer,
+    DeleteSerializer,
+    OpportunitySerializer,
+    StatusChangeSerializer,
+)
 
 # F-019, F-007.1: drugima se ne prikazuju prilike blokiranog ili neodobrenog organizatora
 VISIBLE_ORGANIZER = Q(organizer__user__is_active=True, organizer__approved=True)
@@ -147,3 +155,40 @@ class OpportunityStatusView(APIView):
             errors["deadline"] = "Deadline is in the past; change it before opening applications."
         if errors:
             raise ValidationError(errors)
+
+
+# F-012: umjetnik se prijavljuje na priliku
+class OpportunityApplyView(APIView):
+    permission_classes = [IsArtist]
+
+    def post(self, request, opportunity_id):
+        # umjetnik se može prijaviti samo na priliku koju vidi na popisu prilika
+        visible_opportunities = Opportunity.objects.filter(
+            VISIBLE_ORGANIZER, deleted_at__isnull=True
+        ).exclude(status=Opportunity.Status.PREPARATION)
+        opportunity = get_object_or_404(visible_opportunities, opportunity_id=opportunity_id)
+
+        serializer = ApplicationCreateSerializer(
+            data=request.data,
+            context={"opportunity": opportunity, "artist": request.user.artist_profile},
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+# F-013: umjetnik vidi svoje prijave i njihov status
+class MyApplicationListView(ListAPIView):
+    serializer_class = ApplicationSerializer
+    permission_classes = [IsArtist]
+    pagination_class = None
+
+    def get_queryset(self):
+        return (
+            Application.objects.filter(artist=self.request.user.artist_profile)
+            .select_related("opportunity")
+            # djela i materijale svih prijava dohvaćamo odjednom (2 upita),
+            # inače bi se za svaku prijavu posebno išlo u bazu
+            .prefetch_related("artworks", "materials")
+            .order_by("-submitted_at")
+        )

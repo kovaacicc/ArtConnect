@@ -194,11 +194,11 @@ textarea.ac-input { resize: vertical; }
 .ac-label { display: block; margin-bottom: 0.5rem; color: var(--ac-muted); }
 
 .ac-badge { padding: 0.25rem 0.8rem; border-radius: 999px; font-size: 0.82rem; font-weight: 500; white-space: nowrap; background: var(--ac-panel-2); }
-.ac-badge--predana, .ac-badge--opp-preparation, .ac-badge--opp-finished, .ac-badge--opp-priprema, .ac-badge--opp-zavrseno { color: var(--ac-muted); }
-.ac-badge--u_pregledu, .ac-badge--opp-selection, .ac-badge--opp-odabir { color: var(--ac-blue-soft); background: rgba(51, 80, 255, 0.18); }
-.ac-badge--potrebna_dopuna { color: var(--ac-warn); background: rgba(245, 185, 66, 0.16); }
-.ac-badge--prihvacena, .ac-badge--opp-open, .ac-badge--opp-otvoreno { color: var(--ac-good); background: rgba(62, 207, 142, 0.16); }
-.ac-badge--odbijena, .ac-badge--opp-closed, .ac-badge--opp-zatvoreno { color: var(--ac-bad); background: rgba(255, 107, 107, 0.16); }
+.ac-badge--submitted, .ac-badge--opp-preparation, .ac-badge--opp-finished, .ac-badge--opp-priprema, .ac-badge--opp-zavrseno { color: var(--ac-muted); }
+.ac-badge--in_review, .ac-badge--opp-selection, .ac-badge--opp-odabir { color: var(--ac-blue-soft); background: rgba(51, 80, 255, 0.18); }
+.ac-badge--needs_info { color: var(--ac-warn); background: rgba(245, 185, 66, 0.16); }
+.ac-badge--accepted, .ac-badge--opp-open, .ac-badge--opp-otvoreno { color: var(--ac-good); background: rgba(62, 207, 142, 0.16); }
+.ac-badge--rejected, .ac-badge--opp-closed, .ac-badge--opp-zatvoreno { color: var(--ac-bad); background: rgba(255, 107, 107, 0.16); }
 
 /* --- 7. KARTICE, FILTERI, POPISI --- */
 .ac-filters {
