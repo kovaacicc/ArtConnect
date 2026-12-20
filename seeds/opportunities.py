@@ -1,6 +1,5 @@
 from datetime import timedelta
 
-from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from opportunities.models import Opportunity
@@ -79,48 +78,49 @@ PLACEHOLDER_OPPORTUNITIES = [
 ]
 
 
-class Command(BaseCommand):
-    help = "Dodaje lažne prilike za testiranje. Može se pokrenuti više puta."
+def run():
+    # lažni organizator kojem pripadaju sve lažne prilike
+    user, _ = User.objects.get_or_create(
+        email="seed-organizer@example.com",
+        defaults={"display_name": "Placeholder Organizator", "role": User.Role.ORGANIZER},
+    )
+    organizer, _ = OrganizerProfile.objects.get_or_create(
+        user=user,
+        defaults={"name": "Placeholder galerija", "approved": True},
+    )
 
-    def handle(self, *args, **options):
-        # lažni organizator kojem pripadaju sve lažne prilike
-        user, _ = User.objects.get_or_create(
-            email="seed-organizer@example.com",
-            defaults={"display_name": "Placeholder Organizator", "role": User.Role.ORGANIZER},
+    now = timezone.now()
+    new_count = 0
+
+    for data in PLACEHOLDER_OPPORTUNITIES:
+        # ako prilika s tim naslovom već postoji, preskačemo je
+        if Opportunity.objects.filter(organizer=organizer, title=data["title"]).exists():
+            continue
+
+        deadline = now + timedelta(days=data["days_to_deadline"])
+        published_at = None if data["status"] == "preparation" else now
+
+        Opportunity.objects.create(
+            organizer=organizer,
+            title=data["title"],
+            type=data["type"],
+            field=ArtField.objects.get(name=data["field"]),
+            status=data["status"],
+            description="Lažna prilika za testiranje.",
+            deadline=deadline.date(),
+            address=data["address"],
+            latitude=data["latitude"],
+            longitude=data["longitude"],
+            starts_at=deadline + timedelta(days=15),
+            ends_at=deadline + timedelta(days=20),
+            age_criteria="18-35",
+            reward=data["reward"],
+            published_at=published_at,
         )
-        organizer, _ = OrganizerProfile.objects.get_or_create(
-            user=user,
-            defaults={"name": "Placeholder galerija", "approved": True},
-        )
+        new_count += 1
 
-        now = timezone.now()
-        new_count = 0
+    print(f"Dodano novih prilika: {new_count}")
 
-        for data in PLACEHOLDER_OPPORTUNITIES:
-            # ako prilika s tim naslovom već postoji, preskačemo je
-            if Opportunity.objects.filter(organizer=organizer, title=data["title"]).exists():
-                continue
 
-            deadline = now + timedelta(days=data["days_to_deadline"])
-            published_at = None if data["status"] == "preparation" else now
-
-            Opportunity.objects.create(
-                organizer=organizer,
-                title=data["title"],
-                type=data["type"],
-                field=ArtField.objects.get(name=data["field"]),
-                status=data["status"],
-                description="Lažna prilika za testiranje.",
-                deadline=deadline.date(),
-                address=data["address"],
-                latitude=data["latitude"],
-                longitude=data["longitude"],
-                starts_at=deadline + timedelta(days=15),
-                ends_at=deadline + timedelta(days=20),
-                age_criteria="18-35",
-                reward=data["reward"],
-                published_at=published_at,
-            )
-            new_count += 1
-
-        self.stdout.write(f"Dodano novih prilika: {new_count}")
+if __name__ == "__main__":
+    run()

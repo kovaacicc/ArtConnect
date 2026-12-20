@@ -52,6 +52,9 @@ Backend (Django) i baza (PostgreSQL) se pokreću u Docker kontejnerima definiran
 3. **Inicijalizacija baze podataka i migracije:**
    * Baza se stvara pri prvom pokretanju pomoću docker-a
    * Migracije se izvode pri svakom pokretanju kontejnera
+4. **Testni podaci (neobavezno):**
+   * Lokalna baza može se napuniti lažnim podacima pomoću skripti iz mape `seeds/`; pokretanje i dodavanje novih skripti opisano je u [seeds/README.md](../seeds/README.md)
+   * Skripte se ne pokreću automatski i nisu dostupne u produkcijskom kontejneru
 
 
 ## 6.3 Javno postavljanje i administracija
