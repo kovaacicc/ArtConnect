@@ -22,6 +22,7 @@ services:
       - .env
     volumes:
       - django_static:/backend/staticfiles
+      - ./seeds:/backend/seeds:ro # testni podaci, samo za razvoj
 
   nginx: 
     build:

@@ -93,8 +93,8 @@ Arhitekturna realizacija koristi nazive komponenata iz [odjeljka 4.2](4-Arhitekt
 | F-009 | UC-06 Upravljanje prilikom | Web-klijent; Modul za prilike (`opportunities`) | CT-25, CT-37 – CT-44, CT-50 |
 | F-010 | UC-06 Upravljanje prilikom | Web-klijent; Modul za prilike (`opportunities`) | CT-45 – CT-49, CT-51 – CT-60, CT-65 – CT-69 |
 | F-011 | UC-07 Pretraživanje i pregled prilika | Web-klijent; Modul za prilike (`opportunities`) | CT-28, CT-29, CT-33 (pregled); pretraživanje i filtriranje: _na čekanju_ (nije ostvareno) |
-| F-012 | UC-08 Prijava na priliku | Modul za prijave (`opportunities`, model `Application`) | _Na čekanju_ (nije ostvareno) |
-| F-013 | UC-09 Praćenje statusa prijave | Modul za prijave (`opportunities`) | _Na čekanju_ (nije ostvareno) |
+| F-012 | UC-08 Prijava na priliku | Modul za prijave (`opportunities`, modeli `Application`, `ApplicationArtwork`, `ApplicationMaterial`) | CT-182 – CT-191 |
+| F-013 | UC-09 Praćenje statusa prijave | Modul za prijave (`opportunities`) | CT-192 – CT-194 |
 | F-014 | UC-10 Pregled i odlučivanje o prijavama | Modul za prijave (`opportunities`) | _Na čekanju_ (nije ostvareno) |
 | F-015 | UC-11 Zatraživanje dopune prijave; UC-12 Dostava dopune prijave | Modul za prijave (`opportunities`, model `ApplicationMaterial`) | _Na čekanju_ (nije ostvareno) |
 | F-016 | UC-13 Dodavanje događaja u kalendar | Modul za prijave (`opportunities`, model `CalendarEntry`); Google Calendar API | _Na čekanju_ (nije ostvareno) |

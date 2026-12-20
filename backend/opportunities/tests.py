@@ -4,10 +4,10 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient, APITestCase
 
-from portfolio.models import ArtField
-from users.models import OrganizerProfile, User
+from portfolio.models import ArtField, Artwork
+from users.models import ArtistProfile, OrganizerProfile, User
 
-from .models import Opportunity
+from .models import Application, Opportunity
 
 
 def make_organizer(email="org@example.com", approved=True):
@@ -465,3 +465,149 @@ class DeleteOpportunityTests(APITestCase):
         artist = User.objects.create_user(email="a@example.com", display_name="Ana")
         self.client.force_login(artist)
         self.assertEqual(self.delete(opportunity, {"reason": "x"}).status_code, 403)
+
+
+def make_artist(email="art@example.com"):
+    user = User.objects.create_user(email=email, display_name="Art", role=User.Role.ARTIST)
+    profile = ArtistProfile.objects.create(user=user, first_name="Ana", last_name="Anić")
+    return user, profile
+
+
+class ApplyToOpportunityTests(APITestCase):
+    """F-012: prijava umjetnika na priliku."""
+
+    def setUp(self):
+        field = ArtField.objects.create(name="Painting")
+        self.organizer_user, organizer = make_organizer()
+        self.opportunity = Opportunity.objects.create(
+            organizer=organizer,
+            field=field,
+            type="exhibition",
+            title="Salon",
+            status=Opportunity.Status.OPEN,
+            deadline=timezone.localdate() + timedelta(days=10),
+        )
+
+        self.artist_user, self.artist = make_artist()
+        self.public_artwork = Artwork.objects.create(artist=self.artist, title="Javno")
+        self.private_artwork = Artwork.objects.create(
+            artist=self.artist, title="Privatno", is_public=False
+        )
+
+        _, other_artist = make_artist(email="other@example.com")
+        self.other_artwork = Artwork.objects.create(artist=other_artist, title="Tuđe")
+
+        self.client.force_login(self.artist_user)
+        self.url = reverse("opportunity-apply", args=[self.opportunity.pk])
+
+    def payload(self, **overrides):
+        payload = {
+            "message": "Pozdrav",
+            "artwork_ids": [self.public_artwork.pk],
+            "materials": [{"name": "CV", "url": "https://example.com/cv.pdf"}],
+        }
+        payload.update(overrides)
+        return payload
+
+    def apply(self, payload):
+        return self.client.post(self.url, payload, format="json")
+
+    def test_artist_can_apply(self):
+        response = self.apply(self.payload())
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data["status"], "submitted")
+
+        application = self.opportunity.applications.get()
+        self.assertEqual(list(application.artworks.all()), [self.public_artwork])
+        self.assertEqual(application.materials.get().name, "CV")
+
+    def test_cannot_apply_twice(self):
+        self.apply(self.payload())
+        response = self.apply(self.payload())
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.opportunity.applications.count(), 1)
+
+    def test_private_artwork_rejected(self):
+        response = self.apply(self.payload(artwork_ids=[self.private_artwork.pk]))
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.opportunity.applications.count(), 0)
+
+    def test_other_artists_artwork_rejected(self):
+        response = self.apply(self.payload(artwork_ids=[self.other_artwork.pk]))
+        self.assertEqual(response.status_code, 400)
+
+    def test_needs_at_least_one_artwork(self):
+        response = self.apply(self.payload(artwork_ids=[]))
+        self.assertEqual(response.status_code, 400)
+
+    def test_closed_opportunity_rejected(self):
+        self.opportunity.status = Opportunity.Status.CLOSED
+        self.opportunity.save()
+        self.assertEqual(self.apply(self.payload()).status_code, 400)
+
+    def test_passed_deadline_rejected(self):
+        self.opportunity.deadline = timezone.localdate() - timedelta(days=1)
+        self.opportunity.save()
+        self.assertEqual(self.apply(self.payload()).status_code, 400)
+
+    def test_opportunity_in_preparation_not_found(self):
+        self.opportunity.status = Opportunity.Status.PREPARATION
+        self.opportunity.save()
+        self.assertEqual(self.apply(self.payload()).status_code, 404)
+
+    def test_organizer_cannot_apply(self):
+        self.client.force_login(self.organizer_user)
+        self.assertEqual(self.apply(self.payload()).status_code, 403)
+
+    def test_anonymous_cannot_apply(self):
+        self.client.logout()
+        self.assertEqual(self.apply(self.payload()).status_code, 401)
+
+
+class MyApplicationsTests(APITestCase):
+    """F-013: umjetnik vidi svoje prijave i njihov status."""
+
+    def setUp(self):
+        field = ArtField.objects.create(name="Painting")
+        self.organizer_user, organizer = make_organizer()
+        opportunity = Opportunity.objects.create(
+            organizer=organizer,
+            field=field,
+            type="exhibition",
+            title="Salon",
+            status=Opportunity.Status.OPEN,
+        )
+        self.artist_user, artist = make_artist()
+        artwork = Artwork.objects.create(artist=artist, title="Javno")
+
+        self.application = Application.objects.create(
+            opportunity=opportunity,
+            artist=artist,
+            status=Application.Status.REJECTED,
+            rejection_reason="Ne odgovara temi",
+        )
+        self.application.artworks.add(artwork)
+
+        self.url = reverse("application-mine")
+
+    def test_artist_sees_own_application(self):
+        self.client.force_login(self.artist_user)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 1)
+
+        application = response.data[0]
+        self.assertEqual(application["opportunity_title"], "Salon")
+        self.assertEqual(application["status"], "rejected")
+        self.assertEqual(application["rejection_reason"], "Ne odgovara temi")
+        self.assertEqual(application["artworks"][0]["title"], "Javno")
+
+    def test_artist_does_not_see_other_artists_applications(self):
+        other_user, _ = make_artist(email="other@example.com")
+        self.client.force_login(other_user)
+        response = self.client.get(self.url)
+        self.assertEqual(response.data, [])
+
+    def test_organizer_forbidden(self):
+        self.client.force_login(self.organizer_user)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
