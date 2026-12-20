@@ -9,6 +9,7 @@ from .views import (
     MyPortfolioView,
     PastExhibitionDetailView,
     PastExhibitionListCreateView,
+    PublicArtistListView,
     PublicArtistView,
 )
 
@@ -33,5 +34,6 @@ urlpatterns = [
         PastExhibitionDetailView.as_view(),
         name="exhibition-detail",
     ),
+    path("artists/", PublicArtistListView.as_view(), name="artist-list"),
     path("artists/<int:artist_id>/", PublicArtistView.as_view(), name="artist-public"),
 ]

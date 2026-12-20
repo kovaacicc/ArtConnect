@@ -1,3 +1,4 @@
+from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404
 from rest_framework.generics import (
     CreateAPIView,
@@ -20,6 +21,7 @@ from .serializers import (
     ArtworkSerializer,
     MyPortfolioSerializer,
     PastExhibitionSerializer,
+    PublicArtistListSerializer,
     PublicArtistSerializer,
 )
 
@@ -144,3 +146,23 @@ class PublicArtistView(RetrieveAPIView):
         return ArtistProfile.objects.filter(
             portfolio_public=True, user__is_active=True
         ).prefetch_related("past_exhibitions")
+
+
+class PublicArtistListView(ListAPIView):
+    """GET /api/portfolio/artists/"""
+
+    serializer_class = PublicArtistListSerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        return (
+            ArtistProfile.objects.filter(portfolio_public=True, user__is_active=True)
+            .prefetch_related(
+                Prefetch(
+                    "art_fields",
+                    queryset=ArtField.objects.filter(active=True).order_by("name"),
+                    to_attr="active_art_fields",
+                )
+            )
+            .order_by("last_name", "first_name", "pk")
+        )
