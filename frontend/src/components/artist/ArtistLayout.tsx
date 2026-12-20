@@ -1,17 +1,15 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Sparkles, FileText, User, Sun, Moon, Home, LogOut } from 'lucide-react';
+import { LayoutDashboard, Sparkles, FileText, User, Sun, Moon, LogOut } from 'lucide-react';
 import Logo from '../Logo'; 
 import '../../styles/artist.css'; 
 import { getMe, logout } from '../../services/auth';
 
-// Početna je dodana na kraj liste
 const NAV = [
   { to: '/umjetnik', label: 'Pregled', icon: <LayoutDashboard size={20} />, end: true },
   { to: '/umjetnik/prilike', label: 'Prilike', icon: <Sparkles size={20} /> },
   { to: '/umjetnik/prijave', label: 'Moje prijave', icon: <FileText size={20} /> },
   { to: '/umjetnik/profil', label: 'Profil', icon: <User size={20} /> },
-  { to: '/', label: 'Početna', icon: <Home size={20} />, end: true },
 ];
 
 export default function ArtistLayout() {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { ChartColumn, CirclePlus, FolderOpen, House, LayoutDashboard,  Moon, Sparkles, Sun } from 'lucide-react'
+import { ChartColumn, CirclePlus, FolderOpen, LayoutDashboard,  Moon, Sparkles, Sun } from 'lucide-react'
 import Logo from '../Logo'
 import { getMe, logout } from '../../services/auth'
 import '../../styles/artist.css'
@@ -62,12 +62,7 @@ export default function OrganizerLayout() {
               {n.icon}
               <span>{n.label}</span>
             </NavLink>
-      
           ))}
-            <NavLink to="/" end>
-              <House size={20} />
-              <span>Početna</span>
-          </NavLink>
         </nav>
 
         <button className="ac-icon-btn ac-theme" onClick={toggleTheme} aria-label="Promijeni temu">
