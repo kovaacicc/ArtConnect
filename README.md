@@ -43,11 +43,11 @@ docker compose -f docker-compose-dev.yaml up --build
 
 **Adresa:** http://localhost
 
-**Testni podaci (samo lokalno):** za lažnog organizatora i nekoliko prilika na koje se može prijaviti, dok aplikacija radi pokrenuti:
+**Testni podaci (samo lokalno):** skripte za punjenje baze lažnim podacima nalaze se u mapi [seeds](seeds/README.md). Dok aplikacija radi, pokreću se naredbom:
 ```bash
-docker compose -f docker-compose-dev.yaml exec backend python3 manage.py seed_opportunities
+docker compose -f docker-compose-dev.yaml exec backend python3 -m seeds.<ime>
 ```
-Naredba se može pokrenuti više puta (ne stvara duplikate). Podaci su u [seed_opportunities.py](backend/opportunities/management/commands/seed_opportunities.py). Ne pokretati u produkciji jer su prilike vidljive svim korisnicima.
+Na primjer, `seeds.opportunities` dodaje lažnog organizatora i nekoliko prilika. Popis skripti i upute za dodavanje novih su u [seeds/README.md](seeds/README.md).
 
 Produkcijsko pokretanje:
 ```bash
