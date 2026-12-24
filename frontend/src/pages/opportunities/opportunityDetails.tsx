@@ -56,6 +56,9 @@ export default function OpportunityDetail() {
         <section className="org-owner-actions">
           <StatusActions opportunity={o} approved={approved} onChanged={setOpportunity} />
           <div className="ac-row">
+            {o.status !== 'preparation' && (
+              <Link to={`/organizator/prilike/${o.id}/prijave`} className="ac-btn ac-btn--primary">Prijave</Link>
+            )}
             {o.status !== 'finished' && (
               <Link to={`/organizator/prilike/${o.id}/uredi`} className="ac-btn ac-btn--ghost">Uredi</Link>
             )}
