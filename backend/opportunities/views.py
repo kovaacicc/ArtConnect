@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -14,13 +15,17 @@ from rest_framework.views import APIView
 
 from portfolio.permissions import IsArtist
 
-from .models import Application, Opportunity
+from .models import Application, ApplicationMaterial, Opportunity
 from .permissions import IsOrganizer
 from .serializers import (
     ApplicationCreateSerializer,
+    ApplicationMaterialsSerializer,
     ApplicationSerializer,
     DeleteSerializer,
     OpportunitySerializer,
+    OrganizerApplicationSerializer,
+    RejectApplicationSerializer,
+    RequestInfoSerializer,
     StatusChangeSerializer,
 )
 
@@ -157,9 +162,28 @@ class OpportunityStatusView(APIView):
             raise ValidationError(errors)
 
 
-# F-012: umjetnik se prijavljuje na priliku
+# F-012: umjetnik se prijavljuje na priliku (POST)
+# F-014: organizator pregledava prijave na svoju priliku (GET)
 class OpportunityApplyView(APIView):
-    permission_classes = [IsArtist]
+    def get_permissions(self):
+        if self.request.method == "GET":
+            return [IsOrganizer()]
+        return [IsArtist()]
+
+    def get(self, request, opportunity_id):
+        # prijave smije vidjeti samo vlasnik prilike; za tuđu priliku 404
+        opportunity = get_object_or_404(
+            Opportunity,
+            opportunity_id=opportunity_id,
+            organizer=request.user.organizer_profile,
+            deleted_at__isnull=True,
+        )
+        applications = (
+            opportunity.applications.select_related("artist")
+            .prefetch_related("artworks__files", "materials")
+            .order_by("-submitted_at")
+        )
+        return Response(OrganizerApplicationSerializer(applications, many=True).data)
 
     def post(self, request, opportunity_id):
         # umjetnik se može prijaviti samo na priliku koju vidi na popisu prilika
@@ -192,3 +216,92 @@ class MyApplicationListView(ListAPIView):
             .prefetch_related("artworks", "materials")
             .order_by("-submitted_at")
         )
+
+
+# F-014, F-015: organizator prihvaća, odbija ili traži dopunu prijave
+class ApplicationDecisionView(APIView):
+    permission_classes = [IsOrganizer]
+    decision = None  # "accept", "reject" ili "request_info"
+
+    # o prijavama se odlučuje dok je prilika otvorena, zatvorena ili u odabiru
+    DECISION_OPPORTUNITY_STATUSES = {
+        Opportunity.Status.OPEN,
+        Opportunity.Status.CLOSED,
+        Opportunity.Status.SELECTION,
+    }
+    # prihvaćena i odbijena prijava su konačne; dopuna se ne traži dok se već čeka
+    ALLOWED_FROM = {
+        "accept": {Application.Status.SUBMITTED, Application.Status.IN_REVIEW, Application.Status.NEEDS_INFO},
+        "reject": {Application.Status.SUBMITTED, Application.Status.IN_REVIEW, Application.Status.NEEDS_INFO},
+        "request_info": {Application.Status.SUBMITTED, Application.Status.IN_REVIEW},
+    }
+
+    def post(self, request, application_id):
+        # odlučivati smije samo vlasnik prilike; za tuđu prijavu 404
+        application = get_object_or_404(
+            Application.objects.select_related("opportunity", "artist"),
+            application_id=application_id,
+            opportunity__organizer=request.user.organizer_profile,
+            opportunity__deleted_at__isnull=True,
+        )
+
+        if application.opportunity.status not in self.DECISION_OPPORTUNITY_STATUSES:
+            raise ValidationError(
+                {"detail": "Decisions can only be made while the opportunity is open, closed or in selection."}
+            )
+        if application.status not in self.ALLOWED_FROM[self.decision]:
+            raise ValidationError(
+                {"detail": f"This action is not possible for an application with status '{application.status}'."}
+            )
+
+        if self.decision == "accept":
+            application.status = Application.Status.ACCEPTED
+            application.save(update_fields=["status"])
+        elif self.decision == "reject":
+            serializer = RejectApplicationSerializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            application.status = Application.Status.REJECTED
+            application.rejection_reason = serializer.validated_data["reason"].strip()
+            application.save(update_fields=["status", "rejection_reason"])
+        else:
+            serializer = RequestInfoSerializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            application.status = Application.Status.NEEDS_INFO
+            application.info_request = serializer.validated_data["message"]
+            application.save(update_fields=["status", "info_request"])
+
+        return Response(OrganizerApplicationSerializer(application).data)
+
+
+# F-015: umjetnik šalje dopunu prijave koju je organizator zatražio
+class ApplicationMaterialsView(APIView):
+    permission_classes = [IsArtist]
+
+    def post(self, request, application_id):
+        # dopunu šalje samo umjetnik čija je prijava; za tuđu prijavu 404
+        application = get_object_or_404(
+            Application.objects.select_related("opportunity"),
+            application_id=application_id,
+            artist=request.user.artist_profile,
+            opportunity__deleted_at__isnull=True,
+        )
+
+        if application.status != Application.Status.NEEDS_INFO:
+            raise ValidationError({"detail": "The organizer has not requested additional information."})
+        # na završenoj prilici organizator više ne odlučuje pa dopuna nema smisla
+        if application.opportunity.status not in ApplicationDecisionView.DECISION_OPPORTUNITY_STATUSES:
+            raise ValidationError({"detail": "This opportunity is finished."})
+
+        serializer = ApplicationMaterialsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        # novi materijali se dodaju postojećima, a prijava ide natrag organizatoru
+        with transaction.atomic():
+            ApplicationMaterial.objects.bulk_create(
+                ApplicationMaterial(application=application, name=m["name"], url=m["url"])
+                for m in serializer.validated_data["materials"]
+            )
+            application.status = Application.Status.IN_REVIEW
+            application.save(update_fields=["status"])
+
+        return Response(ApplicationSerializer(application).data)

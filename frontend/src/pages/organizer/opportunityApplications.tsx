@@ -107,6 +107,7 @@ function ApplicationsReview({ id }: { id: number }) {
             key={a.id}
             application={a}
             open={openId === a.id}
+            canDecide={!!opportunity && DECISION_OPPORTUNITY_STATUSES.includes(opportunity.status)}
             onToggle={() => setOpenId(openId === a.id ? null : a.id)}
             onDecide={(decision) => { setNotice(''); setAction({ app: a, decision }) }}
           />
@@ -125,13 +126,17 @@ function ApplicationsReview({ id }: { id: number }) {
   )
 }
 
-function ApplicationCard({ application: a, open, onToggle, onDecide }: {
+// Organizator odlučuje dok je prilika otvorena, zatvorena za prijave ili u odabiru (F-014)
+const DECISION_OPPORTUNITY_STATUSES: Opportunity['status'][] = ['open', 'closed', 'selection']
+
+function ApplicationCard({ application: a, open, canDecide, onToggle, onDecide }: {
   application: OrganizerApplication
   open: boolean
+  canDecide: boolean
   onToggle: () => void
   onDecide: (d: Decision) => void
 }) {
-  const undecided = OPEN_STATUSES.includes(a.status)
+  const undecided = canDecide && OPEN_STATUSES.includes(a.status)
 
   return (
     <article className="ac-card ac-card--collapsible">
