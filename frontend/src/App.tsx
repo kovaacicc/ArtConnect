@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
-import { BrowserRouter, Route, Routes, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import ThemeToggle from './components/ThemeToggle'
 import OrganizerLayout from './components/organizer/organizerLayout'
-import Home from './pages/Home'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import MyOpportunities from './pages/opportunities/myOpportunities'
@@ -31,6 +30,8 @@ import AdminArtworks from './pages/admin/AdminArtworks'
 import AdminCatalog from './pages/admin/AdminCatalog'
 import AdminReports from './pages/admin/AdminReports'
 
+const ROLE_PATHS = { artist: '/umjetnik', organizer: '/organizator', admin: '/administrator' }
+
 function Start() {
   const [user, setUser] = useState<User | null | undefined>(undefined)
   const [offline, setOffline] = useState(false)
@@ -54,11 +55,6 @@ function Start() {
     loadUser()
   }, [])
 
-  async function handleLogout() {
-    await logout().catch(() => {})
-    setUser(null)
-  }
-
   async function switchAccount() {
     await logout().catch(() => {})
     loginWithGoogle(true)
@@ -80,7 +76,7 @@ function Start() {
   } else if (!user.registration_complete) {
     screen = <Register user={user} onDone={setUser} onSwitchAccount={switchAccount} />
   } else {
-    screen = <Home user={user} onLogout={handleLogout} />
+    return <Navigate to={ROLE_PATHS[user.role]} replace />
   }
 
   return (

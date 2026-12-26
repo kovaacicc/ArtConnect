@@ -1,9 +1,9 @@
 from django.utils import timezone
 from rest_framework import serializers
 
-from portfolio.models import ArtField
+from portfolio.models import ArtField, Artwork
 
-from .models import Opportunity
+from .models import Application, ApplicationMaterial, Opportunity
 
 
 class OpportunitySerializer(serializers.ModelSerializer):
@@ -127,3 +127,105 @@ class StatusChangeSerializer(serializers.Serializer):
 
 class DeleteSerializer(serializers.Serializer):
     reason = serializers.CharField(max_length=2000, required=False, allow_blank=True, default="")
+
+
+class ApplicationMaterialSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ApplicationMaterial
+        fields = ("name", "url")
+
+
+# F-012: umjetnik predaje prijavu na priliku
+# view mora kroz context poslati priliku ("opportunity") i umjetnika ("artist")
+class ApplicationCreateSerializer(serializers.ModelSerializer):
+    id = serializers.IntegerField(source="application_id", read_only=True)
+    artwork_ids = serializers.ListField(
+        child=serializers.IntegerField(), allow_empty=False, write_only=True
+    )
+    materials = ApplicationMaterialSerializer(many=True, required=False)
+
+    class Meta:
+        model = Application
+        fields = ("id", "message", "artwork_ids", "materials", "status", "submitted_at")
+        read_only_fields = ("status", "submitted_at")
+
+    def validate_artwork_ids(self, artwork_ids):
+        # dohvatimo sva odabrana djela odjednom, ali samo ona koja su
+        # od ovog umjetnika, javna i nisu obrisana
+        valid_artworks = Artwork.objects.filter(
+            artwork_id__in=artwork_ids,
+            artist=self.context["artist"],
+            is_public=True,
+            deleted_at__isnull=True,
+        )
+        # ako je neko djelo otpalo, broj se neće poklapati
+        # (set makne duplikate ako je isto djelo poslano dvaput)
+        if valid_artworks.count() != len(set(artwork_ids)):
+            raise serializers.ValidationError("Some artworks do not exist or are not public.")
+        return artwork_ids
+
+    def validate(self, attrs):
+        opportunity = self.context["opportunity"]
+        artist = self.context["artist"]
+
+        if opportunity.status != Opportunity.Status.OPEN:
+            raise serializers.ValidationError("This opportunity is not open for applications.")
+
+        if opportunity.deadline and opportunity.deadline < timezone.localdate():
+            raise serializers.ValidationError("The application deadline has passed.")
+
+        if Application.objects.filter(opportunity=opportunity, artist=artist).exists():
+            raise serializers.ValidationError("You have already applied to this opportunity.")
+
+        return attrs
+
+    def create(self, validated_data):
+        application = Application.objects.create(
+            opportunity=self.context["opportunity"],
+            artist=self.context["artist"],
+            message=validated_data.get("message", ""),
+        )
+
+        # povezujemo odabrana djela s prijavom
+        application.artworks.set(validated_data["artwork_ids"])
+
+        # spremamo dodatne materijale (naziv + link)
+        for material in validated_data.get("materials", []):
+            ApplicationMaterial.objects.create(
+                application=application,
+                name=material["name"],
+                url=material["url"],
+            )
+
+        return application
+
+
+# F-013: prikaz prijave umjetniku (status i razlog odbijanja)
+class ApplicationSerializer(serializers.ModelSerializer):
+    id = serializers.IntegerField(source="application_id", read_only=True)
+    opportunity_id = serializers.IntegerField(read_only=True)
+    opportunity_title = serializers.CharField(source="opportunity.title", read_only=True)
+    opportunity_status = serializers.CharField(source="opportunity.status", read_only=True)
+    artworks = serializers.SerializerMethodField()
+    materials = ApplicationMaterialSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Application
+        fields = (
+            "id",
+            "opportunity_id",
+            "opportunity_title",
+            "opportunity_status",
+            "status",
+            "message",
+            "rejection_reason",
+            "submitted_at",
+            "artworks",
+            "materials",
+        )
+
+    def get_artworks(self, application):
+        artworks = []
+        for artwork in application.artworks.all():
+            artworks.append({"id": artwork.artwork_id, "title": artwork.title})
+        return artworks

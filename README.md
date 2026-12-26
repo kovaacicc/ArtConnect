@@ -43,6 +43,12 @@ docker compose -f docker-compose-dev.yaml up --build
 
 **Adresa:** http://localhost
 
+**Testni podaci (samo lokalno):** skripte za punjenje baze lažnim podacima nalaze se u mapi [seeds](seeds/README.md). Dok aplikacija radi, pokreću se naredbom:
+```bash
+docker compose -f docker-compose-dev.yaml exec backend python3 -m seeds.<ime>
+```
+Na primjer, `seeds.opportunities` dodaje lažnog organizatora i nekoliko prilika. Popis skripti i upute za dodavanje novih su u [seeds/README.md](seeds/README.md).
+
 Produkcijsko pokretanje:
 ```bash
 git clone https://github.com/kovaacicc/ArtConnect
