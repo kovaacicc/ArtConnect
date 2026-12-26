@@ -1,0 +1,29 @@
+/* Organizatorski pregled prijava (F-014, F-015) */
+.app-list { display: flex; flex-direction: column; gap: 0.75rem; }
+
+.ac-card__header-click.app-head {
+  width: 100%; border: 0; background: transparent; color: inherit; font: inherit; text-align: left;
+  flex-direction: row; justify-content: space-between; align-items: center; gap: 1rem;
+}
+.ac-card__header-click.app-head:hover { background: var(--ac-panel-2); }
+.app-head__main { display: flex; flex-direction: column; gap: 0.25rem; }
+
+.app-badge--submitted { color: var(--ac-muted); }
+.app-badge--in_review { color: var(--ac-blue-soft); background: rgba(51, 80, 255, 0.18); }
+.app-badge--needs_info { color: var(--ac-warn); background: rgba(245, 185, 66, 0.16); }
+.app-badge--accepted { color: var(--ac-good); background: rgba(62, 207, 142, 0.16); }
+.app-badge--rejected { color: var(--ac-bad); background: rgba(255, 107, 107, 0.16); }
+
+.ac-card__details h4 { margin: 0 0 0.4rem; font-size: 0.95rem; }
+.app-pre { white-space: pre-wrap; }
+
+.app-artworks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.75rem; }
+.app-artwork { margin: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.app-artwork img, .app-artwork__placeholder {
+  width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px;
+  border: 1px solid var(--ac-line); background: var(--ac-panel-2);
+}
+.app-artwork__placeholder { display: grid; place-items: center; color: var(--ac-muted); font-size: 0.85rem; }
+.app-artwork figcaption { display: flex; flex-direction: column; gap: 0.15rem; }
+
+.app-materials { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.3rem; }

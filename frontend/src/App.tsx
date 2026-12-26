@@ -18,6 +18,7 @@ import ArtistDashboard from './pages/artist/ArtistDashboard';
 import Opportunities from './pages/artist/Opportunities';
 import ArtistOpportunityDetail from './pages/artist/OpportunityDetail';
 import Applications from './pages/artist/Applications';
+import OpportunityApplications from './pages/organizer/opportunityApplications';
 import ArtistProfile from './pages/artist/ArtistProfile';
 
 
@@ -109,6 +110,7 @@ export default function App() {
           <Route path="prilike" element={<OpportunityList />} />
           <Route path="prilike/:id" element={<OpportunityDetail />} />
           <Route path="prilike/:id/uredi" element={<OpportunityForm />} />
+          <Route path="prilike/:id/prijave" element={<OpportunityApplications />} />
           <Route path="statistika" element={<OrganizerStats />} />
         </Route>
 

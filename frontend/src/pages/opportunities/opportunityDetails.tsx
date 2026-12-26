@@ -7,6 +7,7 @@ import StatusBadge from '../../components/opportunities/status'
 import StatusActions from '../../components/opportunities/statusActions'
 import { ApiError } from '../../services/api'
 import { opportunitiesApi } from '../../services/opportunitiesApi'
+import { PREGLED_PRIJAVA_SPREMAN } from '../../services/applicationsApi'
 import { TYPE_LABELS, type Opportunity } from '../../types/opportunity'
 
 export default function OpportunityDetail() {
@@ -56,6 +57,9 @@ export default function OpportunityDetail() {
         <section className="org-owner-actions">
           <StatusActions opportunity={o} approved={approved} onChanged={setOpportunity} />
           <div className="ac-row">
+            {PREGLED_PRIJAVA_SPREMAN && o.status !== 'preparation' && (
+              <Link to={`/organizator/prilike/${o.id}/prijave`} className="ac-btn ac-btn--primary">Prijave</Link>
+            )}
             {o.status !== 'finished' && (
               <Link to={`/organizator/prilike/${o.id}/uredi`} className="ac-btn ac-btn--ghost">Uredi</Link>
             )}
