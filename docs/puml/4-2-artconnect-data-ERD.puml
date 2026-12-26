@@ -181,6 +181,7 @@ entity "Application" as Application {
   status : enum
   message : text
   rejection_reason : text
+  info_request : text
   submitted_at : datetime
   participated : boolean
 }

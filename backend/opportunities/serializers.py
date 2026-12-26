@@ -2,6 +2,7 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from portfolio.models import ArtField, Artwork
+from portfolio.serializers import ArtworkFileSerializer
 
 from .models import Application, ApplicationMaterial, Opportunity
 
@@ -129,10 +130,25 @@ class DeleteSerializer(serializers.Serializer):
     reason = serializers.CharField(max_length=2000, required=False, allow_blank=True, default="")
 
 
+# F-014: razlog odbijanja nije obavezan
+class RejectApplicationSerializer(serializers.Serializer):
+    reason = serializers.CharField(max_length=2000, required=False, allow_blank=True, default="")
+
+
+# F-015: organizator mora opisati što traži u dopuni
+class RequestInfoSerializer(serializers.Serializer):
+    message = serializers.CharField(max_length=2000)
+
+
 class ApplicationMaterialSerializer(serializers.ModelSerializer):
     class Meta:
         model = ApplicationMaterial
         fields = ("name", "url")
+
+
+# F-015: umjetnik šalje dopunu, barem jedan materijal
+class ApplicationMaterialsSerializer(serializers.Serializer):
+    materials = ApplicationMaterialSerializer(many=True, allow_empty=False)
 
 
 # F-012: umjetnik predaje prijavu na priliku
@@ -219,6 +235,7 @@ class ApplicationSerializer(serializers.ModelSerializer):
             "status",
             "message",
             "rejection_reason",
+            "info_request",
             "submitted_at",
             "artworks",
             "materials",
@@ -229,3 +246,50 @@ class ApplicationSerializer(serializers.ModelSerializer):
         for artwork in application.artworks.all():
             artworks.append({"id": artwork.artwork_id, "title": artwork.title})
         return artworks
+
+
+class OrganizerApplicationArtworkSerializer(serializers.ModelSerializer):
+    id = serializers.IntegerField(source="artwork_id", read_only=True)
+    files = ArtworkFileSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Artwork
+        fields = ("id", "title", "year_created", "technique", "files")
+
+
+class OrganizerApplicationMaterialSerializer(serializers.ModelSerializer):
+    id = serializers.IntegerField(source="material_id", read_only=True)
+
+    class Meta:
+        model = ApplicationMaterial
+        fields = ("id", "name", "url")
+
+
+# F-014: prikaz prijave organizatoru (umjetnik, odabrana djela s datotekama i materijali)
+class OrganizerApplicationSerializer(serializers.ModelSerializer):
+    id = serializers.IntegerField(source="application_id", read_only=True)
+    artist = serializers.SerializerMethodField()
+    artworks = serializers.SerializerMethodField()
+    materials = OrganizerApplicationMaterialSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Application
+        fields = (
+            "id",
+            "status",
+            "message",
+            "submitted_at",
+            "rejection_reason",
+            "info_request",
+            "artist",
+            "artworks",
+            "materials",
+        )
+
+    def get_artist(self, application):
+        return {"id": application.artist.user_id, "name": str(application.artist)}
+
+    def get_artworks(self, application):
+        # djelo koje je administrator uklonio ne prikazuje se ni u prijavi (F-019)
+        artworks = [a for a in application.artworks.all() if a.deleted_at is None]
+        return OrganizerApplicationArtworkSerializer(artworks, many=True).data

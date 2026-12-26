@@ -4,10 +4,10 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient, APITestCase
 
-from portfolio.models import ArtField, Artwork
+from portfolio.models import ArtField, Artwork, ArtworkFile
 from users.models import ArtistProfile, OrganizerProfile, User
 
-from .models import Application, Opportunity
+from .models import Application, ApplicationMaterial, Opportunity
 
 
 def make_organizer(email="org@example.com", approved=True):
@@ -611,3 +611,300 @@ class MyApplicationsTests(APITestCase):
     def test_organizer_forbidden(self):
         self.client.force_login(self.organizer_user)
         self.assertEqual(self.client.get(self.url).status_code, 403)
+
+
+# F-014: organizator pregledava prijave na svoju priliku
+class OrganizerApplicationListTests(APITestCase):
+
+    def setUp(self):
+        field = ArtField.objects.create(name="Painting")
+        self.organizer_user, organizer = make_organizer()
+        self.opportunity = Opportunity.objects.create(
+            organizer=organizer,
+            field=field,
+            type="exhibition",
+            title="Salon",
+            status=Opportunity.Status.OPEN,
+        )
+        self.artist_user, self.artist = make_artist()
+        self.artwork = Artwork.objects.create(
+            artist=self.artist, title="Pejzaž", year_created=2024, technique="ulje na platnu"
+        )
+        ArtworkFile.objects.create(
+            artwork=self.artwork, url="https://example.com/pejzaz.jpg", file_type="image"
+        )
+
+        self.application = Application.objects.create(
+            opportunity=self.opportunity, artist=self.artist, message="Pozdrav"
+        )
+        self.application.artworks.add(self.artwork)
+        ApplicationMaterial.objects.create(
+            application=self.application, name="Životopis", url="https://example.com/cv.pdf"
+        )
+
+        self.client.force_login(self.organizer_user)
+        self.url = reverse("opportunity-apply", args=[self.opportunity.pk])
+
+    def test_owner_sees_applications_in_expected_shape(self):
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 1)
+
+        application = response.data[0]
+        self.assertEqual(application["id"], self.application.pk)
+        self.assertEqual(application["status"], "submitted")
+        self.assertEqual(application["message"], "Pozdrav")
+        self.assertEqual(application["info_request"], "")
+        self.assertEqual(application["artist"], {"id": self.artist_user.pk, "name": "Ana Anić"})
+
+        artwork = application["artworks"][0]
+        self.assertEqual(artwork["title"], "Pejzaž")
+        self.assertEqual(artwork["year_created"], 2024)
+        self.assertEqual(artwork["technique"], "ulje na platnu")
+        self.assertEqual(artwork["files"][0]["url"], "https://example.com/pejzaz.jpg")
+
+        material = application["materials"][0]
+        self.assertEqual(material["name"], "Životopis")
+        self.assertIn("id", material)
+
+    def test_no_applications_returns_empty_list(self):
+        self.application.delete()
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, [])
+
+    def test_other_organizer_gets_404(self):
+        other_user, _ = make_organizer("other@example.com")
+        self.client.force_login(other_user)
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+
+    def test_deleted_opportunity_returns_404(self):
+        self.opportunity.deleted_at = timezone.now()
+        self.opportunity.save()
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+
+    def test_removed_artwork_is_not_shown(self):
+        self.artwork.deleted_at = timezone.now()
+        self.artwork.save()
+        response = self.client.get(self.url)
+        self.assertEqual(response.data[0]["artworks"], [])
+
+    def test_artist_gets_403(self):
+        self.client.force_login(self.artist_user)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+
+    def test_anonymous_gets_401(self):
+        self.client.logout()
+        self.assertEqual(self.client.get(self.url).status_code, 401)
+
+
+# F-014, F-015: organizator prihvaća, odbija ili traži dopunu prijave
+class ApplicationDecisionTests(APITestCase):
+
+    def setUp(self):
+        field = ArtField.objects.create(name="Painting")
+        self.organizer_user, organizer = make_organizer()
+        self.opportunity = Opportunity.objects.create(
+            organizer=organizer,
+            field=field,
+            type="exhibition",
+            title="Salon",
+            status=Opportunity.Status.OPEN,
+        )
+        self.artist_user, artist = make_artist()
+        self.application = Application.objects.create(opportunity=self.opportunity, artist=artist)
+        self.client.force_login(self.organizer_user)
+
+    def decide(self, decision, data=None):
+        url = reverse(f"application-{decision}", args=[self.application.pk])
+        return self.client.post(url, data, format="json")
+
+    def current_status(self):
+        self.application.refresh_from_db()
+        return self.application.status
+
+    def test_accept(self):
+        response = self.decide("accept")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["status"], "accepted")
+        self.assertEqual(response.data["artist"]["name"], "Ana Anić")
+        self.assertEqual(self.current_status(), "accepted")
+
+    def test_reject_with_reason_is_visible_to_artist(self):
+        response = self.decide("reject", {"reason": "Ne odgovara temi"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["status"], "rejected")
+        self.assertEqual(response.data["rejection_reason"], "Ne odgovara temi")
+
+        self.client.force_login(self.artist_user)
+        mine = self.client.get(reverse("application-mine")).data[0]
+        self.assertEqual(mine["status"], "rejected")
+        self.assertEqual(mine["rejection_reason"], "Ne odgovara temi")
+
+    def test_reject_without_reason(self):
+        response = self.decide("reject")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["rejection_reason"], "")
+        self.assertEqual(self.current_status(), "rejected")
+
+    def test_request_info(self):
+        response = self.decide("request-info", {"message": "Pošaljite životopis."})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["status"], "needs_info")
+        self.assertEqual(response.data["info_request"], "Pošaljite životopis.")
+        self.assertEqual(self.current_status(), "needs_info")
+
+    def test_request_info_requires_message(self):
+        for data in (None, {}, {"message": "   "}):
+            self.assertEqual(self.decide("request-info", data).status_code, 400, data)
+        self.assertEqual(self.current_status(), "submitted")
+
+    def test_decision_is_final(self):
+        self.decide("accept")
+        self.assertEqual(self.decide("reject").status_code, 400)
+        self.assertEqual(self.decide("request-info", {"message": "X"}).status_code, 400)
+        self.assertEqual(self.current_status(), "accepted")
+
+    def test_rejected_cannot_be_accepted(self):
+        self.decide("reject")
+        self.assertEqual(self.decide("accept").status_code, 400)
+        self.assertEqual(self.current_status(), "rejected")
+
+    def test_while_waiting_for_info_can_decide_but_not_request_again(self):
+        self.decide("request-info", {"message": "Pošaljite životopis."})
+        self.assertEqual(self.decide("request-info", {"message": "Još nešto"}).status_code, 400)
+        self.assertEqual(self.decide("accept").status_code, 200)
+
+    def test_decisions_allowed_while_open_closed_or_in_selection(self):
+        for opportunity_status in ("closed", "selection"):
+            self.opportunity.status = opportunity_status
+            self.opportunity.save()
+            self.application.status = Application.Status.SUBMITTED
+            self.application.save()
+            self.assertEqual(self.decide("accept").status_code, 200, opportunity_status)
+
+    def test_no_decisions_when_opportunity_finished(self):
+        self.opportunity.status = Opportunity.Status.FINISHED
+        self.opportunity.save()
+        self.assertEqual(self.decide("accept").status_code, 400)
+        self.assertEqual(self.current_status(), "submitted")
+
+    def test_other_organizer_gets_404(self):
+        other_user, _ = make_organizer("other@example.com")
+        self.client.force_login(other_user)
+        self.assertEqual(self.decide("accept").status_code, 404)
+        self.assertEqual(self.current_status(), "submitted")
+
+    def test_artist_gets_403(self):
+        self.client.force_login(self.artist_user)
+        self.assertEqual(self.decide("accept").status_code, 403)
+
+    def test_anonymous_gets_401(self):
+        self.client.logout()
+        self.assertEqual(self.decide("accept").status_code, 401)
+
+
+# F-015: umjetnik vidi zahtjev za dopunu i šalje dodatne materijale
+class ApplicationMaterialsTests(APITestCase):
+    def setUp(self):
+        field = ArtField.objects.create(name="Painting")
+        self.organizer_user, organizer = make_organizer()
+        self.opportunity = Opportunity.objects.create(
+            organizer=organizer,
+            field=field,
+            type="exhibition",
+            title="Salon",
+            status=Opportunity.Status.OPEN,
+        )
+        self.artist_user, artist = make_artist()
+        self.application = Application.objects.create(
+            opportunity=self.opportunity,
+            artist=artist,
+            status=Application.Status.NEEDS_INFO,
+            info_request="Pošaljite životopis.",
+        )
+        ApplicationMaterial.objects.create(
+            application=self.application, name="Portfolio", url="https://example.com/portfolio"
+        )
+        self.client.force_login(self.artist_user)
+
+    def send(self, data):
+        url = reverse("application-materials", args=[self.application.pk])
+        return self.client.post(url, data, format="json")
+
+    def current_status(self):
+        self.application.refresh_from_db()
+        return self.application.status
+
+    def test_artist_sees_info_request(self):
+        mine = self.client.get(reverse("application-mine")).data[0]
+        self.assertEqual(mine["status"], "needs_info")
+        self.assertEqual(mine["info_request"], "Pošaljite životopis.")
+
+    def test_send_materials_moves_to_in_review(self):
+        response = self.send({"materials": [{"name": "Životopis", "url": "https://example.com/cv"}]})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["status"], "in_review")
+        self.assertEqual(self.current_status(), "in_review")
+
+    def test_materials_are_added_to_existing(self):
+        response = self.send({"materials": [{"name": "Životopis", "url": "https://example.com/cv"}]})
+        self.assertCountEqual(
+            [m["name"] for m in response.data["materials"]], ["Portfolio", "Životopis"]
+        )
+
+    def test_organizer_sees_supplement_and_can_decide(self):
+        self.send({"materials": [{"name": "Životopis", "url": "https://example.com/cv"}]})
+
+        self.client.force_login(self.organizer_user)
+        url = reverse("opportunity-apply", args=[self.opportunity.pk])
+        listed = self.client.get(url).data[0]
+        self.assertEqual(listed["status"], "in_review")
+        self.assertIn("Životopis", [m["name"] for m in listed["materials"]])
+
+        accept = reverse("application-accept", args=[self.application.pk])
+        self.assertEqual(self.client.post(accept).status_code, 200)
+
+    def test_invalid_url_returns_400(self):
+        response = self.send({"materials": [{"name": "Životopis", "url": "nije-poveznica"}]})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("materials", response.data)
+        self.assertEqual(self.current_status(), "needs_info")
+        self.assertEqual(self.application.materials.count(), 1)
+
+    def test_materials_are_required(self):
+        for data in (None, {}, {"materials": []}, {"materials": [{"name": "", "url": "https://example.com/cv"}]}):
+            self.assertEqual(self.send(data).status_code, 400, data)
+        self.assertEqual(self.current_status(), "needs_info")
+
+    def test_only_when_info_was_requested(self):
+        for application_status in ("submitted", "in_review", "accepted", "rejected"):
+            self.application.status = application_status
+            self.application.save()
+            response = self.send({"materials": [{"name": "Životopis", "url": "https://example.com/cv"}]})
+            self.assertEqual(response.status_code, 400, application_status)
+            self.assertEqual(self.current_status(), application_status)
+
+    def test_not_on_finished_opportunity(self):
+        self.opportunity.status = Opportunity.Status.FINISHED
+        self.opportunity.save()
+        response = self.send({"materials": [{"name": "Životopis", "url": "https://example.com/cv"}]})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.current_status(), "needs_info")
+
+    def test_other_artist_gets_404(self):
+        other_user, _ = make_artist("other@example.com")
+        self.client.force_login(other_user)
+        response = self.send({"materials": [{"name": "Životopis", "url": "https://example.com/cv"}]})
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(self.current_status(), "needs_info")
+
+    def test_organizer_gets_403(self):
+        self.client.force_login(self.organizer_user)
+        response = self.send({"materials": [{"name": "Životopis", "url": "https://example.com/cv"}]})
+        self.assertEqual(response.status_code, 403)
+
+    def test_anonymous_gets_401(self):
+        self.client.logout()
+        response = self.send({"materials": [{"name": "Životopis", "url": "https://example.com/cv"}]})
+        self.assertEqual(response.status_code, 401)

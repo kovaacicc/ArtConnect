@@ -95,6 +95,8 @@ class Application(models.Model):
     )
     message = models.TextField(blank=True)
     rejection_reason = models.TextField(blank=True)
+    # F-015: što organizator traži od umjetnika u dopuni prijave
+    info_request = models.TextField(blank=True)
     submitted_at = models.DateTimeField(auto_now_add=True)
     participated = models.BooleanField(default=False)
  
