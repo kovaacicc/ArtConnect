@@ -548,64 +548,12 @@ a {
   color: var(--soft);
 }
 
-/* Početna */
-.home {
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  background: var(--hero);
-}
-
-[data-theme='light'] .home {
-  background: var(--panel);
-}
-
-.home-header {
-  width: 100%;
-  max-width: 1360px;
-  margin: 0 auto;
-  padding: 24px 92px 24px 40px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.home-header .brand {
-  font-size: 20px;
-}
-
 .logout {
   padding: 12px 0;
   border: 0;
   background: none;
   color: var(--soft);
   font-size: 15px;
-}
-
-.home-main {
-  flex: 1;
-  padding: 40px 16px 120px;
-  display: flex;
-  flex-direction: column; /* DODANO: Ovo je falilo u root {.txt */
-  align-items: center;
-  justify-content: center;
-}
-
-.home-note {
-  margin: 20px 0 0;
-  text-align: center;
-  font-size: 17px;
-  color: var(--soft);
-}
-
-.home-main h1 {
-  margin: 0;
-  text-align: center;
-  font-size: clamp(44px, 7vw, 96px);
-  line-height: 1.02;
-  font-weight: 500;
-  letter-spacing: -0.04em;
 }
 
 /* Mobitel */
@@ -654,10 +602,6 @@ a {
 
   .register {
     padding-top: 20px;
-  }
-
-  .home-header {
-    padding: 16px 76px 16px 16px;
   }
 }
 

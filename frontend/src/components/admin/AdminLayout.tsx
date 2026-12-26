@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Navigate, Outlet, useNavigate } from 'react-router-dom'
 import {
-  ChartColumn, House, LayoutDashboard, LogOut, Moon, Palette, Settings, Sparkles, Sun, Users,
+  ChartColumn, LayoutDashboard, LogOut, Moon, Palette, Settings, Sparkles, Sun, Users,
 } from 'lucide-react'
 import Logo from '../Logo'
 import '../../styles/artist.css'
@@ -16,7 +16,6 @@ const NAV = [
   { to: '/administrator/djela', label: 'Djela', icon: <Palette size={20} /> },
   { to: '/administrator/sifrarnici', label: 'Postavke', icon: <Settings size={20} /> },
   { to: '/administrator/izvjesca', label: 'Izvješća', icon: <ChartColumn size={20} /> },
-  { to: '/', label: 'Početna', icon: <House size={20} />, end: true },
 ]
 
 export default function AdminLayout() {
