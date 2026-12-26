@@ -11,15 +11,44 @@ export const OPPORTUNITY_STATUS_LABEL: Record<OpportunityStatus, string> = {
   finished: 'Završeno',
 };
 
-// Statusi prijava (backend još nema endpoint za prijave umjetnika; za sada se ne koriste).
-export type ApplicationStatus = 'predana' | 'u_pregledu' | 'potrebna_dopuna' | 'prihvacena' | 'odbijena';
+
+export type ApplicationStatus = 'submitted' | 'in_review' | 'needs_info' | 'accepted' | 'rejected';
 export const APPLICATION_STATUS_LABEL: Record<ApplicationStatus, string> = {
-  predana: 'Predana',
-  u_pregledu: 'U pregledu',
-  potrebna_dopuna: 'Potrebna dopuna',
-  prihvacena: 'Prihvaćena',
-  odbijena: 'Odbijena',
+  submitted: 'Predana',
+  in_review: 'U pregledu',
+  needs_info: 'Potrebna dopuna',
+  accepted: 'Prihvaćena',
+  rejected: 'Odbijena',
 };
+
+export interface ApplicationMaterial { name: string; url: string }
+
+export interface ApplicationInput {
+  message: string;
+  artwork_ids: number[];
+  materials: ApplicationMaterial[];
+}
+
+export interface ApplicationCreated {
+  id: number;
+  message: string;
+  materials: ApplicationMaterial[];
+  status: ApplicationStatus;
+  submitted_at: string;
+}
+
+export interface Application {
+  id: number;
+  opportunity_id: number;
+  opportunity_title: string;
+  opportunity_status: OpportunityStatus;
+  status: ApplicationStatus;
+  message: string;
+  rejection_reason: string;
+  submitted_at: string;
+  artworks: { id: number; title: string }[];
+  materials: ApplicationMaterial[];
+}
 
 export interface ArtworkFile { id: number; url: string; file_type: string }
 
