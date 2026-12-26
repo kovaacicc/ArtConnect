@@ -152,3 +152,23 @@ class PublicArtistSerializer(serializers.ModelSerializer):
 
     def get_participations(self, profile):
         return get_participations(profile)
+
+
+class PublicArtistListSerializer(serializers.ModelSerializer):
+    """GET /api/portfolio/artists/"""
+
+    id = serializers.IntegerField(source="pk", read_only=True)
+    art_fields = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ArtistProfile
+        fields = (
+            "id",
+            "first_name",
+            "last_name",
+            "biography",
+            "art_fields",
+        )
+
+    def get_art_fields(self, profile):
+        return ArtFieldSerializer(profile.active_art_fields, many=True).data

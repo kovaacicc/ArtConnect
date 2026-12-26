@@ -638,3 +638,69 @@ class PublicPortfolioTests(APITestCase):
             response.data["participations"][0]["opportunity_id"],
             took_part.opportunity_id,
         )
+
+
+# GET /api/portfolio/artists/
+class PublicArtistListTests(APITestCase):
+    def setUp(self):
+        self.url = reverse("artist-list")
+        self.painting = ArtField.objects.create(name="Painting")
+        self.photo = ArtField.objects.create(name="Photography")
+
+        self.viewer_user, _ = make_organizer("viewer@example.com")
+
+        self.ana_user, self.ana = make_artist(
+            "ana@example.com", first_name="Ana", last_name="Horvat", public=True
+        )
+        self.ana.art_fields.set([self.painting, self.photo])
+        self.ivo_user, self.ivo = make_artist(
+            "ivo@example.com", first_name="Ivo", last_name="Babić", public=True
+        )
+        self.ivo.art_fields.set([self.photo])
+        self.ivo.biography = "Fotograf iz Splita"
+        self.ivo.save()
+        self.client.force_authenticate(self.viewer_user)
+
+    def names(self, response):
+        return [a["first_name"] for a in response.data]
+
+    def test_anonymous_gets_401(self):
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.get(self.url).status_code, 401)
+
+    def test_lists_only_public_portfolios_sorted_by_last_name(self):
+        make_artist("private@example.com", first_name="Pero", public=False)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.names(response), ["Ivo", "Ana"])  # Babić < Horvat
+
+    def test_blocked_artist_is_not_listed(self):
+        self.ana_user.is_active = False
+        self.ana_user.save()
+        self.assertEqual(self.names(self.client.get(self.url)), ["Ivo"])
+
+    def test_item_exposes_only_public_summary_fields(self):
+        item = self.client.get(self.url).data[0]
+        self.assertEqual(
+            set(item),
+            {"id", "first_name", "last_name", "biography", "art_fields"},
+        )
+        self.assertEqual(item["id"], self.ivo.pk)
+        self.assertEqual(item["art_fields"], [{"id": self.photo.field_id, "name": "Photography"}])
+
+    def test_inactive_art_field_is_not_shown(self):
+        self.painting.active = False
+        self.painting.save()
+        ana = next(a for a in self.client.get(self.url).data if a["first_name"] == "Ana")
+        self.assertEqual([f["name"] for f in ana["art_fields"]], ["Photography"])
+
+    def test_id_from_list_opens_the_artist_profile(self):
+        for item in self.client.get(self.url).data:
+            profile = self.client.get(reverse("artist-public", args=[item["id"]]))
+            self.assertEqual(profile.status_code, 200)
+            self.assertEqual(profile.data["first_name"], item["first_name"])
+
+    def test_private_data_is_not_exposed(self):
+        item = self.client.get(self.url).data[0]
+        self.assertNotIn("email", item)
+        self.assertNotIn("artworks", item)

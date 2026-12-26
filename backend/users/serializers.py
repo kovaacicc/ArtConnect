@@ -106,3 +106,46 @@ class RegisterSerializer(serializers.Serializer):
                     {"name": "This field is required for organizers."}
                 )
         return attrs
+
+
+class PublicOrganizerListSerializer(serializers.ModelSerializer):
+    """GET /api/users/organizers/"""
+
+    id = serializers.IntegerField(source="pk", read_only=True)
+
+    class Meta:
+        model = OrganizerProfile
+        fields = ("id", "name", "organization_type", "description")
+
+
+class PublicOrganizerSerializer(serializers.ModelSerializer):
+    """GET /api/users/organizers/<id>/"""
+
+    id = serializers.IntegerField(source="pk", read_only=True)
+    opportunities = serializers.SerializerMethodField()
+
+    class Meta:
+        model = OrganizerProfile
+        fields = ("id", "name", "organization_type", "description", "opportunities")
+
+    def get_opportunities(self, profile):
+        
+        from opportunities.models import Opportunity
+
+        opportunities = (
+            profile.opportunities.filter(deleted_at__isnull=True)
+            .exclude(status=Opportunity.Status.PREPARATION)  
+            .select_related("field")
+            .order_by("-created_at")
+        )
+        return [
+            {
+                "id": opportunity.opportunity_id,
+                "title": opportunity.title,
+                "type": opportunity.type,
+                "status": opportunity.status,
+                "deadline": opportunity.deadline,
+                "field": ArtFieldSerializer(opportunity.field).data,
+            }
+            for opportunity in opportunities
+        ]

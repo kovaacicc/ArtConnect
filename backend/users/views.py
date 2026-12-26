@@ -3,13 +3,19 @@ from django.db import transaction
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import status
+from rest_framework.generics import ListAPIView, RetrieveAPIView
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import ArtistProfile, OrganizerProfile, User
 from .helpers import is_registration_complete
-from .serializers import RegisterSerializer, UserSerializer
+from .serializers import (
+    PublicOrganizerListSerializer,
+    PublicOrganizerSerializer,
+    RegisterSerializer,
+    UserSerializer,
+)
 
 
 class MeView(APIView):
@@ -89,3 +95,28 @@ class CsrfView(APIView):
 
     def get(self, request):
         return Response({"detail": "CSRF cookie set."})
+
+
+def visible_organizers():
+    return OrganizerProfile.objects.filter(approved=True, user__is_active=True)
+
+
+class PublicOrganizerListView(ListAPIView):
+    """GET /api/users/organizers/"""
+
+    serializer_class = PublicOrganizerListSerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        return visible_organizers().order_by("name", "pk")
+
+
+class PublicOrganizerView(RetrieveAPIView):
+    """GET /api/users/organizers/<id>/"""
+
+    serializer_class = PublicOrganizerSerializer
+    lookup_field = "pk"
+    lookup_url_kwarg = "organizer_id"
+
+    def get_queryset(self):
+        return visible_organizers()
