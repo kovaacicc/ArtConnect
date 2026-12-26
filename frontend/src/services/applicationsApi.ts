@@ -6,6 +6,10 @@ import type { OrganizerApplication } from '../types/application'
 // adrese ili nazive polja, mijenja se samo ova datoteka i types/application.ts.
 const BASE = '/api/opportunities'
 
+// Dok backend za pregled prijava ne postoji, stranica je skrivena: nema gumba „Prijave",
+// a izravna adresa pokazuje da funkcija još nije dostupna. Kad backend bude gotov, staviti na true.
+export const PREGLED_PRIJAVA_SPREMAN = false
+
 export const applicationsApi = {
   forOpportunity: (opportunityId: number) =>
     api.get<OrganizerApplication[]>(`${BASE}/${opportunityId}/applications/`),

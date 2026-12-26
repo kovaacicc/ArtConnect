@@ -4,7 +4,8 @@ import DecisionDialog, { type Decision } from '../../components/organizer/Decisi
 import { formatDateTime } from '../../components/opportunities/format'
 import StatusBadge from '../../components/opportunities/status'
 import { errMsg } from '../../services/artistApi'
-import { applicationsApi } from '../../services/applicationsApi'
+import { applicationsApi, PREGLED_PRIJAVA_SPREMAN } from '../../services/applicationsApi'
+import { NotImplemented } from '../../components/artist/ui'
 import { opportunitiesApi } from '../../services/opportunitiesApi'
 import {
   APPLICATION_STATUS_LABELS, OPEN_STATUSES,
@@ -26,6 +27,18 @@ const FILTERS: { key: Filter; label: string; match: (a: OrganizerApplication) =>
 // F-014, F-015 (UC-10, UC-11): organizator pregledava prijave na svoju priliku i odlučuje o njima.
 export default function OpportunityApplications() {
   const id = Number(useParams().id)
+  if (!PREGLED_PRIJAVA_SPREMAN) {
+    return (
+      <>
+        <Link to={`/organizator/prilike/${id}`} className="ac-back">← Natrag na priliku</Link>
+        <NotImplemented what="Pregled prijava bit će dostupan kad backend dobije rute za pregled prijava i odluke." />
+      </>
+    )
+  }
+  return <ApplicationsReview id={id} />
+}
+
+function ApplicationsReview({ id }: { id: number }) {
   const [opportunity, setOpportunity] = useState<Opportunity | null>(null)
   const [items, setItems] = useState<OrganizerApplication[] | null>(null)
   const [error, setError] = useState('')
