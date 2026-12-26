@@ -366,7 +366,7 @@ const assert = require('assert');
 
 **Cilj:** Navesti reviziju aplikacije, okruženje i dokaze potrebne za tumačenje stvarnih rezultata u tablici ispitnih slučajeva. Dodajte kratak zapis izvođenja kada te podatke nije moguće jasno prenijeti poveznicom na kod ispitivanja ili CI izvođenje.
 
-**Najnovije izvođenje ili dokaz:** Najnovije izvođenje: 17. 12. 2026., lokalno u Docker okruženju (Django u kontejneru backend, PostgreSQL 18 u kontejneru db), naredba docker compose -f docker-compose-dev.yaml run --rm --build backend python3 manage.py test. Rezultat: pronađeno i izvedeno 194 testa, svi prošli (OK), provjera sustava bez primjedbi. Revizija aplikacije: grana backend/prijava-na-priliku.
+**Najnovije izvođenje ili dokaz:** Najnovije izvođenje: 26. 12. 2026., lokalno u Docker okruženju (Django u kontejneru backend, PostgreSQL 18 u kontejneru db), naredba docker compose -f docker-compose-dev.yaml run --rm --build backend python3 manage.py test. Rezultat: pronađeno i izvedeno 225 testova, svi prošli (OK), provjera sustava bez primjedbi. Revizija aplikacije: grana backend/pregled-prijava, commit a4fb6c1.
 
 Izvođenje u GitHub Actionsu (ci.yml) uspješno.
 

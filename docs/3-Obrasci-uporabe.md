@@ -125,7 +125,7 @@ Specifikacije opisuju ponašanje aplikacije kakvo jest u trenutačnoj implementa
 
 ### UC-09: Praćenje statusa prijave
 
-> **_Trenutačno oblikovanje_ (djelomično):** poslužiteljski dio je ostvaren i ispitan (GET `/api/opportunities/applications/mine/`, CT-192 – CT-194), a sučelje u web-klijentu još nije izrađeno.
+> **_Trenutačno oblikovanje_ (djelomično):** poslužiteljski dio je ostvaren i ispitan (GET `/api/opportunities/applications/mine/`, CT-192 – CT-194, CT-203, CT-215). U web-klijentu umjetnik zasad vidi samo status prijave na stranici detalja prilike; popis prijava, razlog odbijanja i poruka organizatora još nisu izrađeni.
 
 | Element specifikacije             | Opis                                                                                                                                                                                                           |
 | :-------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -138,41 +138,38 @@ Specifikacije opisuju ponašanje aplikacije kakvo jest u trenutačnoj implementa
 
 ### UC-10: Pregled i odlučivanje o prijavama
 
-> **_Trenutačno oblikovanje_:** ponašanje još nije ostvareno.
-
-| Element specifikacije             | Opis                                                                                                                                                                                                                                                                             |
-| :-------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Primarni akter**                | Organizator                                                                                                                                                                                                                                                                      |
-| **Povezani zahtjevi**             | F-014                                                                                                                                                                                                                                                                            |
-| **Preduvjeti**                    | Organizator je prijavljen; na njegovu priliku pristigla je barem jedna prijava.                                                                                                                                                                                                  |
-| **Glavni uspješni tok**           | 1. Organizator otvara prijave na svoju priliku.<br>2. Pregledava prijavu: portfolio umjetnika, odabrana djela i priložene materijale.<br>3. Organizator prihvaća ili odbija prijavu; pri odbijanju može unijeti razlog.<br>4. Aplikacija sprema odluku i mijenja status prijave. |
-| **Alternativni tokovi / Iznimke** | **3a — Potrebni su dodatni materijali:** organizator nastavlja s UC-11.<br>**1a — Prijava se odnosi na tuđu priliku:** aplikacija ne prikazuje prijavu.                                                                                                                          |
-| **Posljedice (ishod)**            | Prijava ima status „prihvaćena” ili „odbijena”; razlog odbijanja vidljiv je umjetniku.                                                                                                                                                                                           |
+| Element specifikacije             | Opis |
+| :-------------------------------- | :--- |
+| **Primarni akter**                | Organizator |
+| **Povezani zahtjevi**             | F-014 |
+| **Preduvjeti**                    | Organizator je prijavljen; na njegovu priliku pristigla je barem jedna prijava. |
+| **Glavni uspješni tok**           | 1. Organizator otvara prijave na svoju priliku (`/organizator/prilike/<id>/prijave`).<br>2. Pregledava prijavu: umjetnika, poruku uz prijavu, odabrana djela iz portfolija s datotekama i priložene materijale.<br>3. Organizator prihvaća ili odbija prijavu; pri odbijanju može unijeti razlog.<br>4. Aplikacija sprema odluku i mijenja status prijave u „prihvaćena” ili „odbijena”. |
+| **Alternativni tokovi / Iznimke** | **1a — Prilika pripada drugom organizatoru:** aplikacija prikazuje da prilika nije pronađena.<br>**2a — Administrator je uklonio djelo iz prijave:** aplikacija ne prikazuje to djelo.<br>**3a — Potrebni su dodatni materijali:** organizator nastavlja s UC-11.<br>**3b — Prijava je već prihvaćena ili odbijena:** odluka je konačna; aplikacija ne dopušta novu odluku.<br>**3c — Prilika je završena:** aplikacija prikazuje prijave, ali ne dopušta odluku. |
+| **Posljedice (ishod)**            | Prijava ima status „prihvaćena” ili „odbijena”; razlog odbijanja vidljiv je umjetniku. |
 
 ### UC-11: Zatraživanje dopune prijave
 
-> **_Trenutačno oblikovanje_:** ponašanje još nije ostvareno.
-
-| Element specifikacije   | Opis                                                                                                                             |
-| :---------------------- | :------------------------------------------------------------------------------------------------------------------------------- |
-| **Primarni akter**      | Organizator                                                                                                                      |
-| **Povezani zahtjevi**   | F-015                                                                                                                            |
-| **Preduvjeti**          | Organizator pregledava prijavu u sklopu UC-10.                                                                                   |
-| **Glavni uspješni tok** | 1. Organizator odabire zatraživanje dopune i opisuje što nedostaje.<br>2. Aplikacija mijenja status prijave u „potrebna dopuna”. |
-| **Posljedice (ishod)**  | Umjetnik u praćenju statusa vidi da se traži dopuna (UC-09).                                                                     |
+| Element specifikacije             | Opis |
+| :-------------------------------- | :--- |
+| **Primarni akter**                | Organizator |
+| **Povezani zahtjevi**             | F-015 |
+| **Preduvjeti**                    | Organizator pregledava prijavu u sklopu UC-10; prijava ima status „predana” ili „u pregledu”. |
+| **Glavni uspješni tok**           | 1. Organizator odabire zatraživanje dopune i opisuje što nedostaje.<br>2. Aplikacija sprema opis i mijenja status prijave u „potrebna dopuna”. |
+| **Alternativni tokovi / Iznimke** | **1a — Opis je prazan:** aplikacija odbija zahtjev s porukom; status prijave se ne mijenja.<br>**1b — Dopuna je već zatražena:** aplikacija ne nudi ponovno zatraživanje; organizator i dalje može prihvatiti ili odbiti prijavu (UC-10). |
+| **Posljedice (ishod)**            | Umjetnik u praćenju statusa vidi da se traži dopuna i što organizator traži (UC-09). |
 
 ### UC-12: Dostava dopune prijave
 
-> **_Trenutačno oblikovanje_:** model podataka za materijale prijave postoji, ali ponašanje još nije ostvareno.
+> **_Trenutačno oblikovanje_ (djelomično):** poslužiteljski dio je ostvaren i ispitan (POST `/api/opportunities/applications/<id>/materials/`, CT-215 – CT-225), a sučelje u web-klijentu još nije izrađeno. Materijali se, kao i kod UC-08, predaju kao poveznice (naziv i URL).
 
-| Element specifikacije             | Opis                                                                                                                                                     |
-| :-------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Primarni akter**                | Umjetnik                                                                                                                                                 |
-| **Povezani zahtjevi**             | F-015                                                                                                                                                    |
-| **Preduvjeti**                    | Prijava umjetnika ima status „potrebna dopuna” (UC-09).                                                                                                  |
-| **Glavni uspješni tok**           | 1. Umjetnik otvara prijavu i dodaje tražene materijale.<br>2. Umjetnik šalje dopunu; aplikacija sprema materijale i vraća prijavu u status „u pregledu”. |
-| **Alternativni tokovi / Iznimke** | **2a — Neispravan prilog:** aplikacija odbija prilog s porukom; status prijave se ne mijenja.                                                            |
-| **Posljedice (ishod)**            | Prijava je dopunjena i ponovno čeka odluku organizatora (UC-10).                                                                                         |
+| Element specifikacije             | Opis |
+| :-------------------------------- | :--- |
+| **Primarni akter**                | Umjetnik |
+| **Povezani zahtjevi**             | F-015 |
+| **Preduvjeti**                    | Prijava umjetnika ima status „potrebna dopuna” (UC-09). |
+| **Glavni uspješni tok**           | 1. Umjetnik otvara prijavu, čita što organizator traži i dodaje materijale.<br>2. Umjetnik šalje dopunu; aplikacija dodaje materijale postojećima i vraća prijavu u status „u pregledu”. |
+| **Alternativni tokovi / Iznimke** | **2a — Neispravna poveznica, prazan naziv ili nijedan materijal:** aplikacija odbija dopunu s porukom; status prijave se ne mijenja.<br>**2b — Prilika je završena:** aplikacija ne prima dopunu. |
+| **Posljedice (ishod)**            | Prijava je dopunjena i ponovno čeka odluku organizatora (UC-10). |
 
 ### UC-13: Dodavanje događaja u kalendar
 
@@ -215,8 +212,6 @@ Specifikacije opisuju ponašanje aplikacije kakvo jest u trenutačnoj implementa
 
 ### UC-16: Upravljanje korisnicima i sadržajem
 
-> **_Trenutačno oblikovanje_ (djelomično):** poslužiteljski dio je ostvaren i ispitan (API pod `/api/administration/`), a sučelje u web-klijentu još nije izrađeno.
-
 | Element specifikacije             | Opis                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | :-------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Primarni akter**                | Administrator                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
@@ -228,8 +223,6 @@ Specifikacije opisuju ponašanje aplikacije kakvo jest u trenutačnoj implementa
 
 ### UC-17: Upravljanje kategorijama i postavkama
 
-> **_Trenutačno oblikovanje_ (djelomično):** poslužiteljski dio je ostvaren i ispitan (API pod `/api/administration/`), a sučelje u web-klijentu još nije izrađeno.
-
 | Element specifikacije             | Opis                                                                                                                                                                                                                                                                                                                                                                                                      |
 | :-------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Primarni akter**                | Administrator                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -240,8 +233,6 @@ Specifikacije opisuju ponašanje aplikacije kakvo jest u trenutačnoj implementa
 | **Posljedice (ishod)**            | Kategorije umjetnosti ažurirane su i odmah se primjenjuju u aplikaciji. Kriteriji pretraživanja i postavke sustava se spremaju, ali ih ostatak aplikacije zasad ne koristi.                                                                                                                                                                                                                               |
 
 ### UC-18: Pregled mjesečnih izvještaja
-
-> **_Trenutačno oblikovanje_ (djelomično):** poslužiteljski dio je ostvaren i ispitan (API pod `/api/administration/`), a sučelje u web-klijentu još nije izrađeno.
 
 | Element specifikacije             | Opis                                                                                                                                                                                                                                          |
 | :-------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -262,19 +253,22 @@ Provjera uspoređuje dijagram (3.1), specifikacije (3.2), zahtjeve i aktere (2.1
 | ---------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Zahtjev    | Je li svaki obrazac uporabe povezan s postojećim zahtjevom?                              | Da. Svaki od UC-01 – UC-18 navodi postojeće zahtjeve, a svaki zahtjev F-001 – F-020 pokriven je barem jednim obrascem.                                                 |
 | Akter      | Odgovara li akter utvrđenoj ulozi i dopuštenoj interakciji?                              | Da. Akteri u 3.2 odgovaraju tablici aktera u 2.3 i ulogama u aplikaciji; ulogu administratora nije moguće odabrati registracijom (CT-09), nego se dodjeljuje naknadno. |
-| Aplikacija | Može li se glavni rezultat demonstrirati ili je opis označen kao trenutačno oblikovanje? | Da. UC-01, UC-02, UC-05 i UC-06 mogu se demonstrirati; svi ostali obrasci u 3.2 označeni su kao _trenutačno oblikovanje_ uz kratko objašnjenje što nedostaje.          |
+| Aplikacija | Može li se glavni rezultat demonstrirati ili je opis označen kao trenutačno oblikovanje? | Da. UC-01, UC-02, UC-05, UC-06, UC-10, UC-11 i UC-16 – UC-18 mogu se demonstrirati; svi ostali obrasci u 3.2 označeni su kao _trenutačno oblikovanje_ uz kratko objašnjenje što nedostaje. |
 
 **Ispravke provedene tijekom provjere:**
 
 - U 2.3 ispravljeni su popisi zahtjeva uz aktere (uklonjeni nepostojeći F-021 i F-022 te zahtjevi pogrešno dodijeljeni ulogama).
 - Popunjena je matrica sljedivosti u 2.6.
 - U 5.2 dodani su ispitni slučajevi CT-70 – CT-115 za portfolio, koji su postojali u kodu, ali ne u dokumentaciji, te CT-116 – CT-179 za administratorske funkcije.
+- U 5.2 dodani su ispitni slučajevi CT-195 – CT-225 za pregled prijava, odluke organizatora i dopunu prijave (F-014, F-015).
 - Napisane su specifikacije UC-01 – UC-18 u 3.2.
+- UC-10 – UC-12 usklađeni su s ostvarenim ponašanjem: organizator vidi odabrana djela umjetnika (ne cijeli portfolio), odluke su konačne, na završenoj prilici nema odluka ni dopune, a dopuna se dodaje postojećim materijalima.
+- Kod UC-16 – UC-18 maknute su napomene o nedostajućem sučelju, jer je administratorsko sučelje izrađeno (`/administrator`: korisnici, prilike, djela, kategorije i postavke, izvješća).
 - UC-09 preimenovan je iz „Praćenje statusa prilike” u „Praćenje statusa prijave”, jer se F-013 i proširenja UC-12 i UC-13 odnose na status prijave.
 
 **Otvorena pitanja:**
 
 - **Ponašanje bez ispitnog slučaja.** Prikaz karte (F-008) je ostvaren, ali nema ispitni slučaj.
-- **Administratorski obrasci bez sučelja.** UC-16 – UC-18 ostvareni su i ispitani u poslužiteljskom dijelu (CT-118 – CT-179), ali još nemaju sučelje u web-klijentu.
+- **Umjetnička strana prijava bez sučelja.** Umjetnik u web-klijentu vidi samo status prijave; poruka organizatora uz zahtjev za dopunu, razlog odbijanja i slanje dopune (UC-09, UC-12) ostvareni su i ispitani u poslužiteljskom dijelu (CT-203, CT-215 – CT-225), ali još nemaju sučelje.
 
 Provjeru treba ponoviti kad se ostvare obrasci označeni kao _trenutačno oblikovanje_.
