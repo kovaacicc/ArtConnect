@@ -200,3 +200,105 @@ class CreateSuperuserTests(TestCase):
             email="ana@example.com", display_name="Ana", password="Tajna-lozinka-123"
         )
         self.assertFalse(user.has_usable_password())
+
+
+# ---------------------------------------------------------------------------
+# GET /api/users/organizers/ i /api/users/organizers/<id>/
+# ---------------------------------------------------------------------------
+class PublicOrganizerTests(APITestCase):
+    def setUp(self):
+        from django.utils import timezone
+
+        from opportunities.models import Opportunity
+
+        self.viewer = make_user("viewer@example.com")
+        self.painting = ArtField.objects.create(name="Painting")
+
+        self.org_user = User.objects.create_user(
+            email="org@example.com", display_name="Galerija", role=User.Role.ORGANIZER
+        )
+        self.org = OrganizerProfile.objects.create(
+            user=self.org_user,
+            name="Galerija X",
+            organization_type="Galerija",
+            description="Suvremena umjetnost",
+            approved=True,
+        )
+
+        def make_opportunity(title, **extra):
+            return Opportunity.objects.create(
+                organizer=self.org,
+                field=self.painting,
+                type="exhibition",
+                title=title,
+                **extra,
+            )
+
+        self.open_opp = make_opportunity("Otvorena", status="open")
+        self.draft = make_opportunity("Nacrt", status="preparation")
+        self.deleted = make_opportunity(
+            "Obrisana", status="open", deleted_at=timezone.now()
+        )
+        self.client.force_login(self.viewer)
+
+    def detail_url(self, organizer=None):
+        return reverse("organizer-public", args=[(organizer or self.org).pk])
+
+    def test_not_logged_in_returns_401(self):
+        from rest_framework.test import APIClient
+
+        self.assertEqual(APIClient().get(reverse("organizer-list")).status_code, 401)
+        self.assertEqual(APIClient().get(self.detail_url()).status_code, 401)
+
+    def test_list_returns_approved_organizers(self):
+        response = self.client.get(reverse("organizer-list"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([o["name"] for o in response.data], ["Galerija X"])
+        self.assertEqual(
+            set(response.data[0]),
+            {"id", "name", "organization_type", "description"},
+        )
+
+    def test_list_excludes_unapproved_and_blocked_organizers(self):
+        other = User.objects.create_user(email="o2@example.com", role=User.Role.ORGANIZER)
+        OrganizerProfile.objects.create(user=other, name="Neodobren", approved=False)
+        blocked = User.objects.create_user(
+            email="o3@example.com", role=User.Role.ORGANIZER, is_active=False
+        )
+        OrganizerProfile.objects.create(user=blocked, name="Blokiran", approved=True)
+
+        response = self.client.get(reverse("organizer-list"))
+        self.assertEqual([o["name"] for o in response.data], ["Galerija X"])
+
+    def test_id_from_list_opens_the_organizer_profile(self):
+        for item in self.client.get(reverse("organizer-list")).data:
+            profile = self.client.get(reverse("organizer-public", args=[item["id"]]))
+            self.assertEqual(profile.status_code, 200)
+            self.assertEqual(profile.data["name"], item["name"])
+
+    def test_detail_shows_profile_and_only_published_opportunities(self):
+        response = self.client.get(self.detail_url())
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["name"], "Galerija X")
+        titles = [o["title"] for o in response.data["opportunities"]]
+        self.assertEqual(titles, ["Otvorena"])
+        self.assertEqual(response.data["opportunities"][0]["field"]["name"], "Painting")
+
+    def test_detail_does_not_expose_email_or_approval_flag(self):
+        response = self.client.get(self.detail_url())
+        self.assertNotIn("email", response.data)
+        self.assertNotIn("approved", response.data)
+
+    def test_detail_of_unapproved_organizer_returns_404(self):
+        self.org.approved = False
+        self.org.save()
+        self.assertEqual(self.client.get(self.detail_url()).status_code, 404)
+
+    def test_detail_of_blocked_organizer_returns_404(self):
+        self.org_user.is_active = False
+        self.org_user.save()
+        self.assertEqual(self.client.get(self.detail_url()).status_code, 404)
+
+    def test_detail_of_unknown_organizer_returns_404(self):
+        response = self.client.get(reverse("organizer-public", args=[99999]))
+        self.assertEqual(response.status_code, 404)
